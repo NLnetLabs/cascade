@@ -14,6 +14,15 @@ Released yyyy-mm-dd.
 ### Acknowledgements
 -->
 
+## Unreleased version
+
+### Other changes
+
+- Improved KMIP server compatibility. ([#1054] by @ximon18)
+
+[#1054]: https://github.com/NLnetLabs/cascade/pull/1054
+
+
 ## 0.1.0-beta8 'We have stickers'
 
 Released 2026-11-06.
