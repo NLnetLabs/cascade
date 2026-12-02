@@ -84,7 +84,7 @@ Zone Signing Keys
 """""""""""""""""
 
 Each zone in DNSSEC has a :term:`Zone signing key (ZSK)` set. The private
-portion of this key set key digitally signs each RRset in the zone. The the
+portion of this key set key digitally signs each RRset in the zone. The 
 public portion of the set is used to verify the signature. You create digital
 signatures for each RRset using the private ZSK and store them on your
 nameserver as RRSIG records. 
