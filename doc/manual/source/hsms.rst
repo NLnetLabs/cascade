@@ -239,12 +239,11 @@ If not installed with systemd, start it directly:
 
 .. code-block:: bash
 
-   cascade-hsm-bridge --config /etc/cascade-hsm-bridge/config.toml --daemonize --user <USER> --group <GROUP>
+   cascade-hsm-bridge --config /etc/cascade-hsm-bridge/config.toml --daemonize
 
-.. tip:: Use the :option:`cascade-hsm-bridge:--user` and
-   :option:`cascade-hsm-bridge:--group` arguments to make
-   :program:`cascade-hsm-bridge` run as the same user that has access to any
-   necessary resources required by PKCS#11 module vendor.
+.. tip:: Use the :option:`identity<cascade-hsm-bridge:identity>` option to let
+   :program:`cascade-hsm-bridge` assume a user/group that has access to the
+   necessary resources required by your PKCS#11 module.
 
 Use :program:`cascade-hsm-bridge` with Cascade
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
