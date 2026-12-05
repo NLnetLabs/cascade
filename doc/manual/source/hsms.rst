@@ -136,7 +136,7 @@ This section describes how to integrate an HSM with Cascade via PKCS#11.
 Install the PKCS#11 module
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Install the PKCS#11 module for your HSM on the same machine as Cascade.
+Install the PKCS#11 module for your HSM on the same machine as :program:`cascade-hsm-bridge`.
 You may need to edit vendor-specific config files or set certain environment
 variables for the :program:`cascade-hsm-bridge` process.
 See your vendor's documentation for details.
@@ -209,7 +209,7 @@ Edit the :doc:`cascade-hsm-bridge configuration file<cascade-hsm-bridge:man/casc
 to set the location of your PKCS#11 module. If you installed Cascade via a
 package, this file is located at ``/etc/cascade-hsm-bridge/config.toml``.
 
-Set the ``lib_path`` option to tell :program:`cascade-hsm-bridge` where to find
+Set the :option:`lib_path<cascade-hsm-bridge:lib-path>` option to tell :program:`cascade-hsm-bridge` where to find
 the PKCS#11 module:
 
 .. code-block:: toml
@@ -218,7 +218,7 @@ the PKCS#11 module:
    lib_path = "/usr/lib/softhsm/libsofthsm2.so"
 
 Optionally, generate a proper TLS server certificate for use by :program:`cascade-hsm-bridge`.
-Set the :option:`cascade-hsm-bridge:cert_path` and :option:`cascade-hsm-bridge:key_path`
+Set the :option:`cert_path<cascade-hsm-bridge:cert-path>` and :option:`key_path<cascade-hsm-bridge:key-path>`
 to point the certificate file and accompanying private key.
 If you omit these settings, :program:`cascade-hsm-bridge` will generate a
 long-lived self-signed TLS server certificate each time it starts.
@@ -234,10 +234,6 @@ Check the logs to verify that :program:`cascade-hsm-bridge` starts without error
 .. code-block:: bash
 
    journalctl --follow --no-tail -u cascade-hsm-bridge
-
-.. note:: There is currently no way to test that the
-   :doc:`cascade-hsm-bridge configuration <man/cascade-hsm-bridge-config.toml>`
-   is correct other than trying to use it with Cascade.
 
 If not installed with systemd, start it directly:
 
@@ -312,7 +308,8 @@ key status of a zone:
      Actively used for signing
 
 You can inspect your HSM key store to verify this.
-The hex string in the ``Reference`` field should be the key ID on the HSM.
+The hex string in the ``Reference`` field should be the key ID on the HSM (``CKA_ID``).
+Cascade also sets a human-readable label (``CKA_LABEL``), for example ``rsa.example.com-45285-ksk-pub``.
 Additionally, some HSMs have audit logs that show the key generation and signing operations.
 
 For PKCS#11, you can list keys using ``pkcs11-tool``:
