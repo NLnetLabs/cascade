@@ -3,12 +3,10 @@
 use std::sync::{Arc, RwLock};
 
 use cascade_zonedata::DiffData;
-use domain::{
-    new::base::{
-        name::{RevName, RevNameBuf},
-        wire::ParseBytes,
-    },
+use domain::new::base::{
+    name::{RevName, RevNameBuf},
     utils::dst::UnsizedCopy,
+    wire::ParseBytes,
 };
 
 use crate::{
@@ -84,10 +82,7 @@ mod compat {
             message::Request,
             service::{CallResult, Service, ServiceFeedback, ServiceResult},
         },
-        new::{
-            base::{name::Name, wire::ParseBytesZC},
-            rdata::Soa,
-        },
+        new::base::{name::Name, rdata::Soa, wire::ParseBytesZC},
         tsig,
     };
     use futures::Stream;

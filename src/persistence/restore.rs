@@ -9,13 +9,10 @@ use std::{
 
 use bytes::Bytes;
 use cascade_zonedata::{DiffData, RegularRecord, SoaRecord, ZoneRestorer};
-use domain::{
-    base::Name,
-    new::{
-        base::{RType, Record, SoaSerial, name::RevNameBuf, parse::ParseError, wire::SplitBytes},
-        rdata::RecordData,
-    },
-    utils::dst::UnsizedCopy,
+use domain::base::Name;
+use domain::new::base::{
+    RType, Record, SoaSerial, name::RevNameBuf, parse::ParseError, rdata::RecordData,
+    utils::dst::UnsizedCopy, wire::SplitBytes,
 };
 use tracing::{info, trace, warn};
 

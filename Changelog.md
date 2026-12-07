@@ -14,6 +14,20 @@ Released yyyy-mm-dd.
 ### Acknowledgements
 -->
 
+## Unreleased version
+
+### Bug fixes
+
+- Support ECDSAP256SHA256 with real KMIP servers. ([#986] by @ximon18)
+
+### Other changes
+
+- Improved KMIP server compatibility. ([#1054] by @ximon18)
+
+[986]: https://github.com/NLnetLabs/cascade/pull/986
+[#1054]: https://github.com/NLnetLabs/cascade/pull/1054
+
+
 ## 0.1.0-beta8 'We have stickers'
 
 Released 2026-11-06.
