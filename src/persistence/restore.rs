@@ -88,17 +88,17 @@ pub fn restore_both(
         .chain(obsolete.per_load.iter().rev().map(|is| &is.loaded.inner));
     let mut loaded_after_snapshot = Vec::new();
     let loaded_snapshot = loop {
-        let Some(i) = loaded.next() else {
+        let Some(instance) = loaded.next() else {
             warn!("Bug: Could not find the snapshotted loaded instance");
             return Ok(None);
         };
 
-        if i.id == snapshot_id.0 {
+        if instance.id == snapshot_id.0 {
             // Found the snapshotted instance. Stop.
-            break i;
+            break instance;
         }
 
-        loaded_after_snapshot.push(i);
+        loaded_after_snapshot.push(instance);
     };
 
     // Find the snapshotted signed instance.
@@ -109,17 +109,17 @@ pub fn restore_both(
         .chain(obsolete.signed().rev().map(|i| &**i));
     let mut signed_after_snapshot = Vec::new();
     let signed_snapshot = loop {
-        let Some(i) = signed.next() else {
+        let Some(instance) = signed.next() else {
             warn!("Bug: Could not find the snapshotted signed instance");
             return Ok(None);
         };
 
-        if i.id == snapshot_id {
+        if instance.id == snapshot_id {
             // Found the snapshotted instance. Stop.
-            break i;
+            break instance;
         }
 
-        signed_after_snapshot.push(i);
+        signed_after_snapshot.push(instance);
     };
 
     // A temporary buffer used for loading persisted files.
@@ -156,10 +156,10 @@ pub fn restore_both(
 
     // Restore loaded diffs after the snapshot (from oldest to newest).
     let mut prev = loaded_snapshot;
-    for i in loaded_after_snapshot.into_iter().rev() {
-        let path = i.diff_from_prev_path(&zone.name, &center.config);
+    for instance in loaded_after_snapshot.into_iter().rev() {
+        let path = instance.diff_from_prev_path(&zone.name, &center.config);
         trace!(
-            id = ?i.id, %path,
+            id = ?instance.id, %path,
             "Restoring post-snapshot loaded instance diff"
         );
         let diff = restore_diff(path.as_std_path(), &mut buf)?;
@@ -177,15 +177,15 @@ pub fn restore_both(
         // The diff maps from the preceding instance to this one.
         // Save it in terms of that preceding instance.
         restored_obsolete.loaded_diffs.insert(prev.id, diff.into());
-        prev = i;
+        prev = instance;
     }
 
     // Restore signed diffs after the snapshot (from oldest to newest).
     let mut prev = signed_snapshot;
-    for i in signed_after_snapshot.into_iter().rev() {
-        let path = i.diff_from_prev_path(&zone.name, &center.config);
+    for instance in signed_after_snapshot.into_iter().rev() {
+        let path = instance.diff_from_prev_path(&zone.name, &center.config);
         trace!(
-            id = ?i.id, %path,
+            id = ?instance.id, %path,
             "Restoring post-snapshot signed instance diff"
         );
         let diff = restore_diff(path.as_std_path(), &mut buf)?;
@@ -203,7 +203,7 @@ pub fn restore_both(
         // The diff maps from the preceding instance to this one.
         // Save it in terms of that preceding instance.
         restored_obsolete.signed_diffs.insert(prev.id, diff.into());
-        prev = i;
+        prev = instance;
     }
 
     // Collect diffs to save in memory up to policy limits.
@@ -253,20 +253,20 @@ fn restore_obsolete(
     let mut old_loaded_diffs = std::mem::take(&mut restored.loaded_diffs);
     let mut old_signed_diffs = std::mem::take(&mut restored.signed_diffs);
 
-    for i in instances.latest_signed.iter().rev() {
-        trimmer.account_signed(i);
+    for instance in instances.latest_signed.iter().rev() {
+        trimmer.account_signed(instance);
         if trimmer.exceeded() {
             break;
         }
 
-        if let Some(diff) = old_signed_diffs.remove(&i.id) {
-            restored.signed_diffs.insert(i.id, diff);
+        if let Some(diff) = old_signed_diffs.remove(&instance.id) {
+            restored.signed_diffs.insert(instance.id, diff);
             continue;
         }
 
-        let path = i.diff_into_next_path(zone_name, config);
+        let path = instance.diff_into_next_path(zone_name, config);
         trace!(
-            id = ?i.id, %path,
+            id = ?instance.id, %path,
             "Loading obsolete signed instance diff",
         );
         let diff = restore_diff(path.as_std_path(), buf).map_err(|err| {
@@ -274,22 +274,22 @@ fn restore_obsolete(
                 "Could not restore old signed-instance diff (from {path:?}): {err}"
             ))
         })?;
-        restored.signed_diffs.insert(i.id, diff.into());
+        restored.signed_diffs.insert(instance.id, diff.into());
     }
 
-    for is in instances.per_load.iter().rev() {
-        let i = &is.loaded;
-        trimmer.account_loaded(i);
+    for instances_per_load in instances.per_load.iter().rev() {
+        let instance = &instances_per_load.loaded;
+        trimmer.account_loaded(instance);
         if trimmer.exceeded() {
             break;
         }
 
-        if let Some(diff) = old_loaded_diffs.remove(&i.id) {
-            restored.loaded_diffs.insert(i.id, diff);
+        if let Some(diff) = old_loaded_diffs.remove(&instance.id) {
+            restored.loaded_diffs.insert(instance.id, diff);
         } else {
-            let path = i.diff_into_next_path(zone_name, config);
+            let path = instance.diff_into_next_path(zone_name, config);
             trace!(
-                id = ?i.id, %path,
+                id = ?instance.id, %path,
                 "Loading obsolete loaded instance diff",
             );
             let diff = restore_diff(path.as_std_path(), buf).map_err(|err| {
@@ -297,24 +297,24 @@ fn restore_obsolete(
                     "Could not restore old signed-instance diff (from {path:?}): {err}"
                 ))
             })?;
-            restored.loaded_diffs.insert(i.id, diff.into());
+            restored.loaded_diffs.insert(instance.id, diff.into());
         }
 
         // Load the related signed diffs.
-        for i in is.signed.iter().rev() {
-            trimmer.account_signed(i);
+        for instance in instances_per_load.signed.iter().rev() {
+            trimmer.account_signed(instance);
             if trimmer.exceeded() {
                 break;
             }
 
-            if let Some(diff) = old_signed_diffs.remove(&i.id) {
-                restored.signed_diffs.insert(i.id, diff);
+            if let Some(diff) = old_signed_diffs.remove(&instance.id) {
+                restored.signed_diffs.insert(instance.id, diff);
                 continue;
             }
 
-            let path = i.diff_into_next_path(zone_name, config);
+            let path = instance.diff_into_next_path(zone_name, config);
             trace!(
-                id = ?i.id, %path,
+                id = ?instance.id, %path,
                 "Loading obsolete signed instance diff",
             );
             let diff = restore_diff(path.as_std_path(), buf).map_err(|err| {
@@ -322,7 +322,7 @@ fn restore_obsolete(
                     "Could not restore old signed-instance diff (from {path:?}): {err}"
                 ))
             })?;
-            restored.signed_diffs.insert(i.id, diff.into());
+            restored.signed_diffs.insert(instance.id, diff.into());
         }
     }
 
@@ -342,19 +342,19 @@ pub struct RestoredObsolete {
 impl RestoredObsolete {
     /// Apply to an [`ObsoleteInstances`], adding the relevant diffs.
     pub fn apply(mut self, instances: &mut ObsoleteInstances) {
-        for i in &mut instances.latest_signed {
-            if let Some(diff) = self.signed_diffs.remove(&i.id) {
-                i.diff_into_next = Some(diff);
+        for instance in &mut instances.latest_signed {
+            if let Some(diff) = self.signed_diffs.remove(&instance.id) {
+                instance.diff_into_next = Some(diff);
             }
         }
-        for is in &mut instances.per_load {
-            let i = &mut is.loaded;
-            if let Some(diff) = self.loaded_diffs.remove(&i.id) {
-                i.diff_into_next = Some(diff);
+        for instances_per_load in &mut instances.per_load {
+            let instance = &mut instances_per_load.loaded;
+            if let Some(diff) = self.loaded_diffs.remove(&instance.id) {
+                instance.diff_into_next = Some(diff);
             }
-            for i in &mut is.signed {
-                if let Some(diff) = self.signed_diffs.remove(&i.id) {
-                    i.diff_into_next = Some(diff);
+            for instance in &mut instances_per_load.signed {
+                if let Some(diff) = self.signed_diffs.remove(&instance.id) {
+                    instance.diff_into_next = Some(diff);
                 }
             }
         }

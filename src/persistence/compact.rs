@@ -167,9 +167,9 @@ pub fn compact<'a>(
         }
     }
 
-    // Trim old persisted diffs. Some diffs might lie after the old snapshot
-    // (making them essential to restoration), but they will lie before the new
-    // one, so they might now be amenable to trimming.
+    // Trim old persisted diffs. Some diffs might lie after the old snapshot (so
+    // they were essential to the just-completed restoration), but they will lie
+    // before the new one, so they might now be amenable to trimming.
     let mut handle = zone.write_handle(center);
     handle.state.instances.discard_excess_diffs(
         policy,

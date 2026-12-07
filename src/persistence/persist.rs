@@ -41,7 +41,7 @@ pub fn persist_loaded(
         let path = upcoming.diff_from_prev_path(&zone.name, &center.config);
         persist_to_file(path.as_std_path(), &upcoming.diff_from_prev);
     } else {
-        // There is no previous instance, so a diff is unhelpful; store a
+        // There is no previous instance, so a diff would be unusable; store a
         // snapshot instead.
 
         let path = upcoming.snapshot_path(&zone.name, &center.config);
@@ -78,7 +78,7 @@ pub fn persist_signed(
         let path = upcoming.diff_from_prev_path(&zone.name, &center.config);
         persist_to_file(path.as_std_path(), &upcoming.diff_from_prev);
     } else {
-        // There is no previous instance, so a diff is unhelpful; store a
+        // There is no previous instance, so a diff would be unusable; store a
         // snapshot instead.
 
         let path = upcoming.snapshot_path(&zone.name, &center.config);

@@ -75,6 +75,9 @@ impl ZonePersistenceHandle<'_> {
             .instances
             .obsolete
             .remove_persistence_files(&self.zone.name, &self.center.config);
+
+        // NOTE: The `lost_upcoming` instance doesn't need its persistence files
+        // removed; they were already removed by `Restore::run()`.
     }
 
     /// Compact persisted data for the zone.
@@ -285,7 +288,8 @@ impl UpcomingInstance {
         zone_name: &Name<Bytes>,
         config: &crate::Config,
     ) -> std::io::Result<()> {
-        // TODO: Propagate error information **without short-circuiting**.
+        // TODO: Propagate error information somehow, but make sure to try
+        // removing *all* files even if an error occurs along the way.
         if let Some(loaded) = &self.loaded {
             let _ = loaded.remove_persistence_files(zone_name, config);
         }
@@ -303,7 +307,8 @@ impl ObsoleteInstances {
         zone_name: &Name<Bytes>,
         config: &crate::Config,
     ) -> std::io::Result<()> {
-        // TODO: Propagate error information **without short-circuiting**.
+        // TODO: Propagate error information somehow, but make sure to try
+        // removing *all* files even if an error occurs along the way.
         for is in &self.per_load {
             let _ = is.loaded.remove_persistence_files(zone_name, config);
             for i in &is.signed {
@@ -324,7 +329,8 @@ impl LostUpcomingInstance {
         zone_name: &Name<Bytes>,
         config: &crate::Config,
     ) -> std::io::Result<()> {
-        // TODO: Propagate error information **without short-circuiting**.
+        // TODO: Propagate error information somehow, but make sure to try
+        // removing *all* files even if an error occurs along the way.
         if let Some(loaded) = &self.loaded {
             let _ = loaded.remove_persistence_files(zone_name, config);
         }

@@ -29,6 +29,9 @@
 //! one loaded+signed pair of upcoming instances, and one loaded+signed pair
 //! of current instances. There may be any number of obsolete and abandoned
 //! instances.
+//!
+//! An instance is _built_ when it has been fully prepared (i.e. when a loaded
+//! instance finishes being loaded, or a signed instance finishes being signed).
 
 use std::{
     collections::VecDeque,
@@ -46,7 +49,7 @@ use domain::{
     new::base::{RType, SoaSerial, rdata::RecordData},
 };
 use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
-use tracing::{debug, trace};
+use tracing::{debug, trace, warn};
 
 use crate::{
     policy::PolicyVersion,
@@ -64,6 +67,9 @@ pub struct Instances {
     ///
     /// This is [`Some`] when a new instance is being built (a new instance of
     /// the zone is being loaded, or the zone is being re-signed).
+    ///
+    /// This is mutually exclusive with [`Self::persisted`]: both cannot be
+    /// [`Some`] simultaneously.
     pub upcoming: Option<UpcomingInstance>,
 
     /// The current/published instance.
@@ -82,6 +88,9 @@ pub struct Instances {
     /// This field stores the zone that _was_ the current/published instance;
     /// it will be moved to [`Self::current`] if/when restoration succeeds. If
     /// restoration fails, it is moved to [`Self::obsolete`].
+    ///
+    /// This is mutually exclusive with [`Self::upcoming`]: both cannot be
+    /// [`Some`] simultaneously.
     pub persisted: Option<PersistedInstance>,
 
     /// A lost instance that was being built by Cascade before a restart.
@@ -391,7 +400,8 @@ impl Instances {
         // TODO: Add the upcoming instance to a list of abandoned ones.
 
         let Some(upcoming) = self.upcoming.take() else {
-            panic!("Nothing to abandon")
+            warn!("Bug: nothing to abandon");
+            return;
         };
 
         let _ = upcoming.remove_persistence_files(zone_name, config);
@@ -574,6 +584,10 @@ impl Instances {
 ///   instance exists, but a current signed instance might not (e.g. if signing
 ///   was disabled and has now been enabled). An upcoming loaded instance will
 ///   not exist, but an upcoming signed instance will exist.
+///
+/// [`Self::loaded`] and [`Self::signed`] are only set after loading and signing
+/// (respectively) finish. When a new `UpcomingInstance` is created, both fields
+/// start out as [`None`].
 #[derive(Debug, Clone)]
 pub struct UpcomingInstance {
     /// The upcoming loaded instance, if any.

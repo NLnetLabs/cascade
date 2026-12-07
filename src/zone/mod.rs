@@ -915,19 +915,6 @@ impl InMemoryDiffLimits {
             max_num_records: Some(max_diffs_size),
         }
     }
-
-    /// Whether these limits are weaker than others.
-    ///
-    /// Returns `true` iff `self` is guaranteed to retain more diffs than
-    /// `other`.
-    #[must_use]
-    pub fn is_weaker_than(&self, other: &Self) -> bool {
-        self.max_num_diffs
-            .is_none_or(|n| other.max_num_diffs.is_some_and(|m| n >= m))
-            && self
-                .max_num_records
-                .is_none_or(|n| other.max_num_records.is_some_and(|m| n >= m))
-    }
 }
 
 //----------- PersistedDiffTrimmer ---------------------------------------------
@@ -1002,16 +989,6 @@ impl PersistedDiffLimits {
         Self {
             max_num_diffs: Some(policy.server.outbound.max_diffs as u64),
         }
-    }
-
-    /// Whether these limits are weaker than others.
-    ///
-    /// Returns `true` iff `self` is guaranteed to retain more diffs than
-    /// `other`.
-    #[must_use]
-    pub fn is_weaker_than(&self, other: &Self) -> bool {
-        self.max_num_diffs
-            .is_none_or(|n| other.max_num_diffs.is_some_and(|m| n >= m))
     }
 }
 
