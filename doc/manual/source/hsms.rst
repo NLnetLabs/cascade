@@ -70,7 +70,7 @@ Several HSMs have been tested with Cascade.
 
 .. note:: Testing was limited to normal usage only. When tested by the Cascade
           team, support for :RFC:`9904#section-3` *"RECOMMENDED"* algorithms
-          RSASHA256, ECDSAP256SHA25 and ED25519 were checked and noted in the
+          RSASHA256, ECDSAP256SHA25 and Ed25519 were checked and noted in the
           table below. The Cascade team cannot attest to the compatibility of
           HSMs tested by the community.
 
@@ -78,7 +78,7 @@ Several HSMs have been tested with Cascade.
    :header: HSM, Type, Supports Recommended DNSSEC Algorithms, Guide
    :widths: auto
 
-   `Amazon Cloud HSM`_, Cloud, Partial (no ED25519),  
+   `Amazon Cloud HSM`_, Cloud, Partial (no Ed25519),  
    `CardContact SmartCard-HSM`_, Smart Card, , :doc:`view <smartcard-hsm>`
    `Fortanix DSM`_, Cloud, Yes,
    `Latchset Kryoptic`_ v1.5, Software, Yes,
@@ -88,7 +88,7 @@ Several HSMs have been tested with Cascade.
    `Securosys Cloud HSM`_, Cloud, Yes, `view <https://docs.securosys.com/cascade/overview>`_
    `Securosys Primus HSM`_, Server, , `view <https://docs.securosys.com/cascade/overview>`_
    `SoftHSM`_ v2.6.1, Software, Yes, :doc:`view <softhsm>`
-   `Yubico YubiHSM 2`_, USB Key, Partial (no ED25519),
+   `Yubico YubiHSM 2`_, USB Key, Partial (no Ed25519),
 
 .. _Amazon Cloud HSM: https://aws.amazon.com/cloudhsm/
 .. _CardContact SmartCard-HSM: https://www.smartcard-hsm.com/
