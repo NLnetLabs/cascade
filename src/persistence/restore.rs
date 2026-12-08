@@ -14,7 +14,7 @@ use domain::new::base::{
     RType, Record, SoaSerial, name::RevNameBuf, parse::ParseError, rdata::RecordData,
     utils::dst::UnsizedCopy, wire::SplitBytes,
 };
-use tracing::{info, trace, warn};
+use tracing::{error, info, trace, warn};
 
 use crate::{
     center::Center,
@@ -170,7 +170,9 @@ pub fn restore_both(
             .ok_or(io::Error::other("Internal error: Patch failed"))?
             .apply_patchset(diff.clone())
             .map_err(|err| {
-                io::Error::other(format!("Internal error: Could not apply diff: {err}"))
+                io::Error::other(format!(
+                    "A loaded-instance diff (loaded from {path:?}) appears to be corrupted: {err}"
+                ))
             })?;
 
         // The diff maps from the preceding instance to this one.
@@ -194,7 +196,9 @@ pub fn restore_both(
             .ok_or(io::Error::other("Internal error: Patch failed"))?
             .apply_patchset(diff.clone())
             .map_err(|err| {
-                io::Error::other(format!("Internal error: Could not apply diff: {err}"))
+                io::Error::other(format!(
+                    "A signed-instance diff (loaded from {path:?}) appears to be corrupted: {err}"
+                ))
             })?;
 
         // The diff maps from the preceding instance to this one.
@@ -205,14 +209,16 @@ pub fn restore_both(
 
     // Collect diffs to save in memory up to policy limits.
     // Don't let errors here cause restoration as a whole to fail.
-    let _ = restore_obsolete(
+    if let Err(error) = restore_obsolete(
         &mut restored_obsolete,
         obsolete,
         limits,
         &mut buf,
         &zone.name,
         &center.config,
-    );
+    ) {
+        warn!("Could not restore diffs for obsolete instances: {error}")
+    }
 
     Ok(Some(Restored {
         obsolete: restored_obsolete,
@@ -264,7 +270,11 @@ fn restore_obsolete(
             id = ?i.id, %path,
             "Loading obsolete signed instance diff",
         );
-        let diff = restore_diff(path.as_std_path(), buf)?;
+        let diff = restore_diff(path.as_std_path(), buf).map_err(|err| {
+            io::Error::other(format!(
+                "Could not restore old signed-instance diff (from {path:?}): {err}"
+            ))
+        })?;
         restored.signed_diffs.insert(i.id, diff.into());
     }
 
@@ -283,7 +293,11 @@ fn restore_obsolete(
                 id = ?i.id, %path,
                 "Loading obsolete loaded instance diff",
             );
-            let diff = restore_diff(path.as_std_path(), buf)?;
+            let diff = restore_diff(path.as_std_path(), buf).map_err(|err| {
+                io::Error::other(format!(
+                    "Could not restore old signed-instance diff (from {path:?}): {err}"
+                ))
+            })?;
             restored.loaded_diffs.insert(i.id, diff.into());
         }
 
@@ -304,7 +318,11 @@ fn restore_obsolete(
                 id = ?i.id, %path,
                 "Loading obsolete signed instance diff",
             );
-            let diff = restore_diff(path.as_std_path(), buf)?;
+            let diff = restore_diff(path.as_std_path(), buf).map_err(|err| {
+                io::Error::other(format!(
+                    "Could not restore old signed-instance diff (from {path:?}): {err}"
+                ))
+            })?;
             restored.signed_diffs.insert(i.id, diff.into());
         }
     }
@@ -585,6 +603,7 @@ fn restore_loaded_snapshot(
     restorer: &mut ZoneRestorer,
 ) -> io::Result<()> {
     let (soa, records) = load_axfr_wire_dump(path, buf).map_err(|err| {
+        error!(path = %path.display(), "Could not restore the loaded snapshot: {err}");
         io::Error::other(format!(
             "Loading snapshot '{}' failed: {err}",
             path.display()
@@ -612,6 +631,7 @@ fn restore_signed_snapshot(
     restorer: &mut ZoneRestorer,
 ) -> io::Result<()> {
     let (soa, records) = load_axfr_wire_dump(path, buf).map_err(|err| {
+        error!(path = %path.display(), "Could not restore the signed snapshot: {err}");
         io::Error::other(format!(
             "Loading snapshot '{}' failed: {err}",
             path.display()

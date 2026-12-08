@@ -14,7 +14,7 @@ use crate::{
     center::Center,
     persistence::discard_excess_diffs,
     zone::{
-        Zone,
+        LoadedInstance, SignedInstance, Zone,
         instance::{UpcomingInstance, UpcomingLoadedInstance},
     },
 };
@@ -28,7 +28,12 @@ use crate::{
     skip_all,
     fields(zone = %zone.name),
 )]
-pub fn persist_loaded(zone: &Arc<Zone>, center: &Arc<Center>, upcoming: &UpcomingLoadedInstance) {
+pub fn persist_loaded(
+    zone: &Arc<Zone>,
+    center: &Arc<Center>,
+    current: Option<&LoadedInstance>,
+    upcoming: &UpcomingLoadedInstance,
+) {
     debug!("Persisting the loaded instance");
 
     // TODO: Remove old-style diffs.
@@ -78,7 +83,8 @@ pub fn persist_loaded(zone: &Arc<Zone>, center: &Arc<Center>, upcoming: &Upcomin
         // reason we would then have to remove the loaded diff that we added.
     }
 
-    if upcoming.diff_from_prev.removed_soa.is_some() {
+    if current.is_some() {
+        debug_assert!(upcoming.diff_from_prev.removed_soa.is_some());
         // Store a diff from the current to the upcoming instance.
         let path = upcoming.diff_from_prev_path(&zone.name, &center.config);
         persist_to_file(path.as_std_path(), &upcoming.diff_from_prev);
@@ -88,6 +94,7 @@ pub fn persist_loaded(zone: &Arc<Zone>, center: &Arc<Center>, upcoming: &Upcomin
 
         let path = upcoming.snapshot_path(&zone.name, &center.config);
         // TODO: Use a snapshot-specific persistence function.
+        assert!(upcoming.diff_from_prev.removed_soa.is_none());
         assert!(upcoming.diff_from_prev.removed_records.is_empty());
         persist_to_file(path.as_std_path(), &upcoming.diff_from_prev);
     }
@@ -104,7 +111,12 @@ pub fn persist_loaded(zone: &Arc<Zone>, center: &Arc<Center>, upcoming: &Upcomin
     skip_all,
     fields(zone = %zone.name),
 )]
-pub fn persist_signed(zone: &Arc<Zone>, center: &Arc<Center>, upcoming: &UpcomingInstance) {
+pub fn persist_signed(
+    zone: &Arc<Zone>,
+    center: &Arc<Center>,
+    current: Option<&SignedInstance>,
+    upcoming: &UpcomingInstance,
+) {
     debug!("Persisting the signed instance");
 
     // TODO: Remove old-style diffs.
@@ -157,7 +169,8 @@ pub fn persist_signed(zone: &Arc<Zone>, center: &Arc<Center>, upcoming: &Upcomin
     }
 
     let upcoming = upcoming.signed.as_ref().unwrap();
-    if upcoming.diff_from_prev.removed_soa.is_some() {
+    if current.is_some() {
+        debug_assert!(upcoming.diff_from_prev.removed_soa.is_some());
         // Store a diff from the current to the upcoming instance.
         let path = upcoming.diff_from_prev_path(&zone.name, &center.config);
         persist_to_file(path.as_std_path(), &upcoming.diff_from_prev);
@@ -167,6 +180,7 @@ pub fn persist_signed(zone: &Arc<Zone>, center: &Arc<Center>, upcoming: &Upcomin
 
         let path = upcoming.snapshot_path(&zone.name, &center.config);
         // TODO: Use a snapshot-specific persistence function.
+        assert!(upcoming.diff_from_prev.removed_soa.is_none());
         assert!(upcoming.diff_from_prev.removed_records.is_empty());
         persist_to_file(path.as_std_path(), &upcoming.diff_from_prev);
     }

@@ -223,6 +223,13 @@ impl ZonePersistenceHandle<'_> {
         fields(zone = %self.zone.name),
     )]
     pub fn start_loaded_persistence(&mut self, persister: LoadedZonePersister) {
+        let current = self
+            .state
+            .instances
+            .current
+            .as_ref()
+            .map(|i| &i.loaded)
+            .cloned();
         let upcoming = self
             .state
             .instances
@@ -239,7 +246,7 @@ impl ZonePersistenceHandle<'_> {
             .persistence
             .ongoing
             .spawn_blocking(span, move || {
-                persist_loaded(&zone, &center, &upcoming);
+                persist_loaded(&zone, &center, current.as_ref(), &upcoming);
                 let persisted = persister.mark_complete();
 
                 // NOTE: The outer function, which is spawning the background
@@ -261,6 +268,13 @@ impl ZonePersistenceHandle<'_> {
         fields(zone = %self.zone.name),
     )]
     pub fn start_signed_persistence(&mut self, persister: SignedZonePersister) {
+        let current = self
+            .state
+            .instances
+            .current
+            .as_ref()
+            .map(|i| &i.signed)
+            .cloned();
         let upcoming = self.state.instances.upcoming.clone().unwrap();
 
         let zone = self.zone.clone();
@@ -270,7 +284,7 @@ impl ZonePersistenceHandle<'_> {
             .persistence
             .ongoing
             .spawn_blocking(span, move || {
-                persist_signed(&zone, &center, &upcoming);
+                persist_signed(&zone, &center, current.as_ref(), &upcoming);
                 let persisted = persister.mark_complete();
 
                 // NOTE: The outer function, which is spawning the background
