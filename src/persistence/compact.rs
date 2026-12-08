@@ -79,11 +79,17 @@ pub fn compact<'a>(
     // need to be stored relative to the next instance. This includes the diff
     // for the current instance. The diffs will be iterated over from newest to
     // oldest, starting with the current instance.
+    //
+    // Iterate from newest to oldest. Consider pairs of consecutive instances,
+    // like a `windows()` iterator method (given `a b c`, consider `(a, b)`,
+    // `(b, c)`). Start with the current instance as `next` and the newest
+    // obsolete instance as `prev`. Iterate backward (so `prev` moves to `next`
+    // and the next instance is set as `prev`).
 
     // Paths to remove after the new files are written.
     let mut to_remove = Vec::new();
 
-    // NOTE: If the current loaded instance was already snapshotted, this loop
+    // If the current loaded instance was already snapshotted, this loop
     // will not run.
     let mut next = &current.loaded;
     for prev in obsolete
@@ -93,6 +99,9 @@ pub fn compact<'a>(
         .map(|is| &is.loaded)
         .take_while(|i| i.id >= old_snapshot_id.0)
     {
+        // `prev` and `next` is a consecutive pair of instances, `prev` being
+        // older and `next` being newer.
+
         // Move the diff from `next` to `prev`.
         let src = next.diff_from_prev_path(&zone.name, &center.config);
         let dst = prev.diff_into_next_path(&zone.name, &center.config);

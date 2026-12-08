@@ -63,6 +63,24 @@ pub fn restore_both(
     // Limits for the in-memory diffs that will be restored.
     let limits = InMemoryDiffLimits::compute(policy, latest_signed);
 
+    // Traverse from the newest instance to the oldest instance (starting with
+    // the persisted instance, which is not obsolete). The snapshotted instance
+    // (broken down into loaded and signed parts) should appear fairly early,
+    // because it should be quite recent. All the instances newer than it are
+    // saved because we will need to load their diffs and apply them to the
+    // snapshotted instance to recover the contents of the persisted instance.
+    //
+    // NOTE: The instances newer than the snapshot are separated between
+    // loaded and signed instances. We do not track the relative order between
+    // individual loaded and signed instances. For example, if instances are
+    // ordered `L0 L0S0 L0S1 L1 L1S0`, we would load them as `L0 L1` and `L0S0
+    // L0S1 L1S0`, and apply `L1` before `L0S0`.
+    //
+    // NOTE: We only load the diffs needed to recover the snapshot. Diffs of
+    // instances from _before_ the snapshot are loaded by `restore_obsolete()`.
+    // The diffs loaded here are passed to `restore_obsolete()` so it doesn't
+    // have to load them again.
+
     // Find the snapshotted loaded instance.
     let mut loaded = persisted
         .as_ref()
@@ -125,6 +143,17 @@ pub fn restore_both(
     )?;
 
     let mut restored_obsolete = RestoredObsolete::default();
+
+    // NOTE: We first apply all diffs to the loaded snapshotted instance,
+    // recovering the data for the loaded persisted instance, and then we
+    // apply all diffs to the signed snapshotted instance, recovering the
+    // data for the signed persisted instance. While these diffs are being
+    // applied, the loaded and signed components of the instance being built
+    // are desynchronized (e.g. for instances `L0 L0S0 L0S1 L1 L1S0`, diffs will
+    // be applied in order `L0 L1 L0S0 L0S1 L1S0`, so `L1` gets applied before
+    // `L0S0`). This is not a problem because we do not require or check for
+    // synchronization during building. We can check for synchronization after
+    // both parts of the persisted instance are recovered.
 
     // Restore loaded diffs after the snapshot (from oldest to newest).
     let mut prev = loaded_snapshot;
@@ -201,6 +230,11 @@ pub struct Restored {
 /// The persisted diffs of obsolete instances will be restored, from the newest
 /// to the oldest instances, while respecting the specified limits for in-memory
 /// diffs.
+///
+/// The diffs will be written into `restored`. The caller may fill `restored`
+/// with diffs it has already loaded; these diffs will be reused if possible.
+/// These diffs will be trimmed if they exceed the specified in-memory diff
+/// limits.
 fn restore_obsolete(
     restored: &mut RestoredObsolete,
     instances: &ObsoleteInstances,
