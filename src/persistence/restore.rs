@@ -14,11 +14,10 @@ use domain::new::base::{
     RType, Record, SoaSerial, name::RevNameBuf, parse::ParseError, rdata::RecordData,
     utils::dst::UnsizedCopy, wire::SplitBytes,
 };
-use tracing::{error, info, trace, warn};
+use tracing::{error, trace, warn};
 
 use crate::{
     center::Center,
-    persistence::discard_excess_diffs,
     policy::PolicyVersion,
     zone::{
         InMemoryDiffLimits, InMemoryDiffTrimmer, SignedInstanceId, Zone,
@@ -89,17 +88,17 @@ pub fn restore_both(
         .chain(obsolete.per_load.iter().rev().map(|is| &is.loaded.inner));
     let mut loaded_after_snapshot = Vec::new();
     let loaded_snapshot = loop {
-        let Some(i) = loaded.next() else {
+        let Some(instance) = loaded.next() else {
             warn!("Bug: Could not find the snapshotted loaded instance");
             return Ok(None);
         };
 
-        if i.id == snapshot_id.0 {
+        if instance.id == snapshot_id.0 {
             // Found the snapshotted instance. Stop.
-            break i;
+            break instance;
         }
 
-        loaded_after_snapshot.push(i);
+        loaded_after_snapshot.push(instance);
     };
 
     // Find the snapshotted signed instance.
@@ -110,17 +109,17 @@ pub fn restore_both(
         .chain(obsolete.signed().rev().map(|i| &**i));
     let mut signed_after_snapshot = Vec::new();
     let signed_snapshot = loop {
-        let Some(i) = signed.next() else {
+        let Some(instance) = signed.next() else {
             warn!("Bug: Could not find the snapshotted signed instance");
             return Ok(None);
         };
 
-        if i.id == snapshot_id {
+        if instance.id == snapshot_id {
             // Found the snapshotted instance. Stop.
-            break i;
+            break instance;
         }
 
-        signed_after_snapshot.push(i);
+        signed_after_snapshot.push(instance);
     };
 
     // A temporary buffer used for loading persisted files.
@@ -157,10 +156,10 @@ pub fn restore_both(
 
     // Restore loaded diffs after the snapshot (from oldest to newest).
     let mut prev = loaded_snapshot;
-    for i in loaded_after_snapshot.into_iter().rev() {
-        let path = i.diff_from_prev_path(&zone.name, &center.config);
+    for instance in loaded_after_snapshot.into_iter().rev() {
+        let path = instance.diff_from_prev_path(&zone.name, &center.config);
         trace!(
-            id = ?i.id, %path,
+            id = ?instance.id, %path,
             "Restoring post-snapshot loaded instance diff"
         );
         let diff = restore_diff(path.as_std_path(), &mut buf)?;
@@ -178,15 +177,15 @@ pub fn restore_both(
         // The diff maps from the preceding instance to this one.
         // Save it in terms of that preceding instance.
         restored_obsolete.loaded_diffs.insert(prev.id, diff.into());
-        prev = i;
+        prev = instance;
     }
 
     // Restore signed diffs after the snapshot (from oldest to newest).
     let mut prev = signed_snapshot;
-    for i in signed_after_snapshot.into_iter().rev() {
-        let path = i.diff_from_prev_path(&zone.name, &center.config);
+    for instance in signed_after_snapshot.into_iter().rev() {
+        let path = instance.diff_from_prev_path(&zone.name, &center.config);
         trace!(
-            id = ?i.id, %path,
+            id = ?instance.id, %path,
             "Restoring post-snapshot signed instance diff"
         );
         let diff = restore_diff(path.as_std_path(), &mut buf)?;
@@ -204,7 +203,7 @@ pub fn restore_both(
         // The diff maps from the preceding instance to this one.
         // Save it in terms of that preceding instance.
         restored_obsolete.signed_diffs.insert(prev.id, diff.into());
-        prev = i;
+        prev = instance;
     }
 
     // Collect diffs to save in memory up to policy limits.
@@ -254,20 +253,20 @@ fn restore_obsolete(
     let mut old_loaded_diffs = std::mem::take(&mut restored.loaded_diffs);
     let mut old_signed_diffs = std::mem::take(&mut restored.signed_diffs);
 
-    for i in instances.latest_signed.iter().rev() {
-        trimmer.account_signed(i);
+    for instance in instances.latest_signed.iter().rev() {
+        trimmer.account_signed(instance);
         if trimmer.exceeded() {
             break;
         }
 
-        if let Some(diff) = old_signed_diffs.remove(&i.id) {
-            restored.signed_diffs.insert(i.id, diff);
+        if let Some(diff) = old_signed_diffs.remove(&instance.id) {
+            restored.signed_diffs.insert(instance.id, diff);
             continue;
         }
 
-        let path = i.diff_into_next_path(zone_name, config);
+        let path = instance.diff_into_next_path(zone_name, config);
         trace!(
-            id = ?i.id, %path,
+            id = ?instance.id, %path,
             "Loading obsolete signed instance diff",
         );
         let diff = restore_diff(path.as_std_path(), buf).map_err(|err| {
@@ -275,22 +274,22 @@ fn restore_obsolete(
                 "Could not restore old signed-instance diff (from {path:?}): {err}"
             ))
         })?;
-        restored.signed_diffs.insert(i.id, diff.into());
+        restored.signed_diffs.insert(instance.id, diff.into());
     }
 
-    for is in instances.per_load.iter().rev() {
-        let i = &is.loaded;
-        trimmer.account_loaded(i);
+    for instances_per_load in instances.per_load.iter().rev() {
+        let instance = &instances_per_load.loaded;
+        trimmer.account_loaded(instance);
         if trimmer.exceeded() {
             break;
         }
 
-        if let Some(diff) = old_loaded_diffs.remove(&i.id) {
-            restored.loaded_diffs.insert(i.id, diff);
+        if let Some(diff) = old_loaded_diffs.remove(&instance.id) {
+            restored.loaded_diffs.insert(instance.id, diff);
         } else {
-            let path = i.diff_into_next_path(zone_name, config);
+            let path = instance.diff_into_next_path(zone_name, config);
             trace!(
-                id = ?i.id, %path,
+                id = ?instance.id, %path,
                 "Loading obsolete loaded instance diff",
             );
             let diff = restore_diff(path.as_std_path(), buf).map_err(|err| {
@@ -298,24 +297,24 @@ fn restore_obsolete(
                     "Could not restore old signed-instance diff (from {path:?}): {err}"
                 ))
             })?;
-            restored.loaded_diffs.insert(i.id, diff.into());
+            restored.loaded_diffs.insert(instance.id, diff.into());
         }
 
         // Load the related signed diffs.
-        for i in is.signed.iter().rev() {
-            trimmer.account_signed(i);
+        for instance in instances_per_load.signed.iter().rev() {
+            trimmer.account_signed(instance);
             if trimmer.exceeded() {
                 break;
             }
 
-            if let Some(diff) = old_signed_diffs.remove(&i.id) {
-                restored.signed_diffs.insert(i.id, diff);
+            if let Some(diff) = old_signed_diffs.remove(&instance.id) {
+                restored.signed_diffs.insert(instance.id, diff);
                 continue;
             }
 
-            let path = i.diff_into_next_path(zone_name, config);
+            let path = instance.diff_into_next_path(zone_name, config);
             trace!(
-                id = ?i.id, %path,
+                id = ?instance.id, %path,
                 "Loading obsolete signed instance diff",
             );
             let diff = restore_diff(path.as_std_path(), buf).map_err(|err| {
@@ -323,7 +322,7 @@ fn restore_obsolete(
                     "Could not restore old signed-instance diff (from {path:?}): {err}"
                 ))
             })?;
-            restored.signed_diffs.insert(i.id, diff.into());
+            restored.signed_diffs.insert(instance.id, diff.into());
         }
     }
 
@@ -343,19 +342,19 @@ pub struct RestoredObsolete {
 impl RestoredObsolete {
     /// Apply to an [`ObsoleteInstances`], adding the relevant diffs.
     pub fn apply(mut self, instances: &mut ObsoleteInstances) {
-        for i in &mut instances.latest_signed {
-            if let Some(diff) = self.signed_diffs.remove(&i.id) {
-                i.diff_into_next = Some(diff);
+        for instance in &mut instances.latest_signed {
+            if let Some(diff) = self.signed_diffs.remove(&instance.id) {
+                instance.diff_into_next = Some(diff);
             }
         }
-        for is in &mut instances.per_load {
-            let i = &mut is.loaded;
-            if let Some(diff) = self.loaded_diffs.remove(&i.id) {
-                i.diff_into_next = Some(diff);
+        for instances_per_load in &mut instances.per_load {
+            let instance = &mut instances_per_load.loaded;
+            if let Some(diff) = self.loaded_diffs.remove(&instance.id) {
+                instance.diff_into_next = Some(diff);
             }
-            for i in &mut is.signed {
-                if let Some(diff) = self.signed_diffs.remove(&i.id) {
-                    i.diff_into_next = Some(diff);
+            for instance in &mut instances_per_load.signed {
+                if let Some(diff) = self.signed_diffs.remove(&instance.id) {
+                    instance.diff_into_next = Some(diff);
                 }
             }
         }
@@ -367,233 +366,6 @@ impl RestoredObsolete {
             );
         }
     }
-}
-
-/// Restore the loaded instance data of a zone.
-///
-/// Returns Ok(true) if data was stored, Ok(false) if there was nothing to
-/// restore, or Err(..) on error.
-#[tracing::instrument(
-    level = "trace",
-    skip_all,
-    fields(zone = %zone.name),
-)]
-#[allow(unused)]
-fn restore_loaded(
-    zone: &Arc<Zone>,
-    center: &Arc<Center>,
-    restorer: &mut ZoneRestorer,
-) -> io::Result<bool> {
-    let diff_infos;
-    let restore_base_idx;
-
-    // Use a block so that we don't hold the zone state lock longer than
-    // necessary.
-    {
-        let state = zone.read();
-        diff_infos = state.persistence.loaded_diffs.diffs().clone();
-        restore_base_idx = state
-            .persistence
-            .loaded_diffs
-            .first_diff_to_apply_on_restore();
-    }
-
-    let mut diff_infos_iter = diff_infos.iter();
-    let Some(snapshot_path) = diff_infos_iter.next().map(|d| d.path()) else {
-        return io::Result::Ok(false);
-    };
-
-    info!("Restoring persisted loaded data for zone '{}'", zone.name);
-    trace!("Restoring from loaded diffs: restore_base_idx={restore_base_idx}, {diff_infos:?}");
-
-    // Determine the paths to read from. Each zone is persisted as an AXFR
-    // plus zero or more IXFRs. The restorer takes a base path ending in an
-    // unsigned integer number and loads that file plus N more, where the
-    // final number in the path is replaced by the previous number plus one
-    // each time.
-    let mut buf = Vec::<u8>::new();
-
-    // Process the initial "loaded" AXFR wire format dump.
-    restore_loaded_snapshot(snapshot_path, &mut buf, restorer)?;
-
-    let mut all_serials = vec![];
-    let mut diffs_to_store: Vec<Arc<DiffData>> = vec![];
-
-    for (idx, diff_info) in diff_infos_iter.enumerate() {
-        trace!(
-            "Building loaded IXFR diff #{idx} from '{}'",
-            diff_info.path().display()
-        );
-        let diff = restore_diff(diff_info.path(), &mut buf)?;
-        let start_serial = diff.removed_soa.as_ref().unwrap().rdata.serial;
-        let end_serial = diff.added_soa.as_ref().unwrap().rdata.serial;
-        tracing::debug!(?start_serial, ?end_serial, "Loaded diff");
-
-        // Note: idx is zero-based but as we skipped over the first entry (the
-        // snapshot) we need to add one to get a correct index.
-        if (idx + 1) >= restore_base_idx {
-            trace!("Applying diff to persisted instance");
-            restorer
-                .patch_loaded()
-                .ok_or(io::Error::other("Internal error: Patch failed"))?
-                .apply_patchset(diff.clone())
-                .map_err(|err| {
-                    io::Error::other(format!("Internal error: Could not apply diff: {err}"))
-                })?;
-        }
-
-        diffs_to_store.push(diff.into());
-        trace!(
-            "Extracted IXFR loaded diff from file '{}': serial {start_serial} -> {end_serial}",
-            diff_info.path().display()
-        );
-
-        let start_serial: u32 = start_serial.into();
-        let end_serial: u32 = end_serial.into();
-        all_serials.push((start_serial, end_serial));
-    }
-
-    let num_diffs_to_restore = diffs_to_store.len();
-    trace!(
-        "Restoring {num_diffs_to_restore} loaded diffs for zone {} with serials: {all_serials:?}",
-        zone.name
-    );
-
-    let mut state = zone.write(center);
-    for diff in diffs_to_store {
-        // Store the loaded diff to be used as part of serving an IXFR.
-        state.storage.diffs.store_loaded_diff(diff);
-    }
-
-    info!(
-        "Restored loaded zone snapshot and {num_diffs_to_restore} diffs for zone '{}'",
-        zone.name
-    );
-    io::Result::Ok(true)
-}
-
-/// Restore the signed instance data of a zone.
-///
-/// Returns Ok(true) if data was stored, Ok(false) if there was nothing to
-/// restore, or Err(..) on error.
-#[tracing::instrument(
-    level = "trace",
-    skip_all,
-    fields(zone = %zone.name),
-)]
-#[allow(unused)]
-fn restore_signed(
-    zone: &Arc<Zone>,
-    center: &Arc<Center>,
-    restorer: &mut ZoneRestorer,
-) -> io::Result<bool> {
-    let diff_infos;
-    let restore_base_idx;
-
-    // Use a block so that we don't hold the zone state lock longer than
-    // necessary.
-    {
-        let state = zone.read();
-        diff_infos = state.persistence.signed_diffs.diffs().clone();
-        restore_base_idx = state
-            .persistence
-            .signed_diffs
-            .first_diff_to_apply_on_restore();
-    }
-
-    let mut diff_infos_iter = diff_infos.iter();
-    let Some(snapshot_path) = diff_infos_iter.next().map(|d| d.path()) else {
-        return io::Result::Ok(false);
-    };
-
-    info!("Restoring persisted signed data for zone '{}'", zone.name);
-    trace!("Restoring from signed diffs: restore_base_idx={restore_base_idx}, {diff_infos:?}",);
-
-    // Determine the paths to read from. Each zone is persisted as an AXFR
-    // plus zero or more IXFRs. The restorer takes a base path ending in an
-    // unsigned integer number and loads that file plus N more, where the
-    // final number in the path is replaced by the previous number plus one
-    // each time.
-    let mut buf = Vec::<u8>::new();
-
-    // Process the initial "signed" AXFR wire format dump.
-    restore_signed_snapshot(snapshot_path, &mut buf, restorer)?;
-
-    let mut all_serials = vec![];
-    let mut diffs_to_store: Vec<(Option<SoaSerial>, Arc<DiffData>)> = vec![];
-
-    // Load each diff and apply it to the zone, retrieving a single DiffData
-    // per signed diff. Store each signed DiffData alongside the corresponding
-    // loaded DiffData that was restored earlier in restore_loaded(). These
-    // DiffData's will be used to respond to IXFR requests, while at the same
-    // time also building up the entire signed zone that should be served for
-    // AXFR requests. Skip diffs that were included in the snapshot during the
-    // last compaction event but still need to be loaded into memory to serve
-    // in IXFR responses.
-    for (idx, diff_info) in diff_infos_iter.enumerate() {
-        trace!(
-            "Building signed IXFR diff #{idx} from '{}'",
-            diff_info.path().display()
-        );
-        let diff = restore_diff(diff_info.path(), &mut buf)?;
-        let start_serial = diff.removed_soa.as_ref().unwrap().rdata.serial;
-        let end_serial = diff.added_soa.as_ref().unwrap().rdata.serial;
-        tracing::debug!(?start_serial, ?end_serial, "Loaded diff");
-
-        // Note: idx is zero-based but as we skipped over the first entry (the
-        // snapshot) we need to add one to get a correct index.
-        if (idx + 1) >= restore_base_idx {
-            trace!("Applying diff to persisted instance");
-            restorer
-                .patch_signed()
-                .ok_or(io::Error::other("Internal error: Patch failed"))?
-                .apply_patchset(diff.clone())
-                .map_err(|err| {
-                    io::Error::other(format!("Internal error: Could not apply diff: {err}"))
-                })?;
-        }
-
-        diffs_to_store.push((diff_info.loaded_serial(), diff.into()));
-        trace!(
-            "Extracted IXFR loaded diff from file '{}': serial {start_serial} -> {end_serial}",
-            diff_info.path().display()
-        );
-
-        let start_serial: u32 = start_serial.into();
-        let end_serial: u32 = end_serial.into();
-        all_serials.push((start_serial, end_serial));
-    }
-
-    let num_diffs_to_restore = diffs_to_store.len();
-    trace!(
-        "Restoring {num_diffs_to_restore} signed diffs for zone {} with serials: {all_serials:?}",
-        zone.name
-    );
-
-    {
-        let mut state = zone.write(center);
-        for (loaded_serial, diff) in diffs_to_store {
-            // Store the signed diff to be used as part of serving an IXFR.
-            state.storage.diffs.store_signed_diff(loaded_serial, diff);
-        }
-
-        let state = &mut *state;
-        if let Some(policy) = &state.policy
-            && let Some(snapshot_id) = state.persistence.snapshot_id
-        {
-            state
-                .instances
-                .discard_excess_diffs(policy, snapshot_id, &zone.name, &center.config);
-        }
-    }
-
-    discard_excess_diffs(center, zone);
-
-    info!(
-        "Restored signed zone snapshot and {num_diffs_to_restore} diffs for zone '{}'",
-        zone.name
-    );
-    io::Result::Ok(true)
 }
 
 /// Restore a snapshot of a loaded instance.

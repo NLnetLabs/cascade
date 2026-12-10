@@ -584,6 +584,29 @@ trait Viewer {
     ) -> impl Iterator<Item = &'d RegularRecord> + Send + use<'d, Self>;
 
     /// Diffs for serving IXFRs, from newest to oldest.
+    //
+    // NOTE: We return diffs from newest to oldest, even though the list needs
+    // to be reversed when building IXFRs, because:
+    //
+    // 1. That's the easiest order to iterate in. We don't currently record
+    //    the position of the oldest obsolete instance which has a diff, so to
+    //    traverse in the reverse order, we would have to start from the oldest
+    //    obsolete instance and traverse towards newer ones waiting until we
+    //    find diffs. There may be many obsolete instances without diffs so this
+    //    feels slow.
+    //
+    // 2. The caller (IXFR) only needs diffs starting from the IXFR client's
+    //    known SOA serial, which is probably a very recent one. They likely
+    //    only need some of the newest diffs; because this function returns
+    //    a lazy iterator that starts from the newest diffs, the caller will
+    //    likely find the serial they're looking for very quickly.
+    //
+    // 3. A subtle factor relating to the previous point: in case of loaded SOA
+    //    serials, which might not always change, Cascade deliberately assumes
+    //    the IXFR client refers to the newest instance with a matching serial.
+    //    Because we iterate from newest to oldest here, we can stop as soon as
+    //    we find a matching SOA serial; it will naturally refer to the newest
+    //    instance.
     fn diffs<'d>(
         &'d self,
         instances: &'d Instances,
