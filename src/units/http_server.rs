@@ -82,6 +82,7 @@ impl HttpServer {
             .route("/status", get(Self::status))
             .route("/status/keys", get(Self::status_keys))
             .route("/debug/change-logging", post(Self::change_logging))
+            .route("/debug/reload-log-file", post(Self::reload_log_file))
             .route("/tsig/", get(Self::tsig_key_list))
             .route("/tsig/add", post(Self::tsig_key_add))
             .route("/tsig/{name}/remove", post(Self::tsig_key_remove))
@@ -285,6 +286,16 @@ impl HttpServer {
             center.logger.apply(&state.rt_config);
         }
 
+        Json(())
+    }
+
+    /// Reload the log file being written to.
+    async fn reload_log_file(
+        State(state): State<Arc<HttpServer>>,
+        Json(command): Json<ReloadLogFile>,
+    ) -> Json<ReloadLogFileResult> {
+        let ReloadLogFile {} = command;
+        state.center.logger.reload();
         Json(())
     }
 
