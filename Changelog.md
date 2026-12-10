@@ -72,7 +72,10 @@ Released 2026-11-06.
 ### Documentation improvements
 
 - Cascade logo in the docs. ([#1008] by @AlexanderBand)
-- Apply the NLnet Labs documentation theme to Cascade. ([#1020] by @AlexanderBand)
+- Apply the NLnet Labs documentation theme to Cascade. ([#1020] by
+  @AlexanderBand)
+- Improve HSM documentation by adding instructions for pure KMIP and expanding
+  the instructions for generic PKCS#11 tokens. ([#1035] by @thgoebel)
 
 ### Acknowledgements
 
@@ -90,6 +93,7 @@ valuable feedback!
 [#1018]: https://github.com/NLnetLabs/cascade/pull/1018
 [#1019]: https://github.com/NLnetLabs/cascade/pull/1019
 [#1020]: https://github.com/NLnetLabs/cascade/pull/1020
+[#1035]: https://github.com/NLnetLabs/cascade/pull/1035
 
 ## 0.1.0-beta7 'Gezellig'
 
