@@ -14,7 +14,10 @@ use tracing::{debug, error, info, trace, trace_span, warn};
 
 use crate::{
     center::Center,
-    persistence::persist::{persist_loaded, persist_signed, persist_to_file_from_parts},
+    persistence::{
+        compact::compact,
+        persist::{persist_loaded, persist_signed, persist_to_file_from_parts},
+    },
     util::BackgroundTasks,
     zone::{
         LoadedInstance, SignedInstance, SignedInstanceId, Zone, ZoneHandle, ZoneState,
@@ -126,6 +129,54 @@ impl ZonePersistenceHandle<'_> {
                 let mut handle = zone.write_handle(&center);
                 handle.state.persistence.ongoing.finish();
             });
+
+        let Some(current) = self.state.instances.current.clone() else {
+            trace!("Skipping compaction: no current instance");
+            return;
+        };
+        let Some(snapshot_id) = self.state.persistence.snapshot_id else {
+            warn!("Bug: current instance set but no snapshot ID found");
+            return;
+        };
+        if snapshot_id == current.signed.id {
+            trace!("Skipping compaction: snapshot is up-to-date");
+            return;
+        }
+        let obsolete = self.state.instances.obsolete.clone();
+        let Some(policy) = self.state.policy.clone() else {
+            trace!("Skipping compaction: missing policy");
+            return;
+        };
+        let Some(viewer) = self.center.publication_server.viewer(self.zone) else {
+            trace!("Skipping compaction: missing publication viewer");
+            return;
+        };
+        let Ok(viewer) = viewer.try_read_owned() else {
+            trace!("Skipping compaction: could not lock publication viewer");
+            return;
+        };
+        if viewer.read().is_none() {
+            trace!("Skipping compaction: publication viewer appears empty");
+            return;
+        }
+        let zone = self.zone.clone();
+        let center = self.center.clone();
+        let span = trace_span!("compact");
+        self.state
+            .persistence
+            .ongoing
+            .spawn_blocking(span, move || {
+                let mut handle = compact(
+                    &zone,
+                    &center,
+                    viewer.read().unwrap(),
+                    &policy,
+                    &current,
+                    &obsolete,
+                    snapshot_id,
+                );
+                handle.state.persistence.ongoing.finish();
+            });
     }
 
     /// Begin restoring data for the zone.
@@ -141,11 +192,23 @@ impl ZonePersistenceHandle<'_> {
         let zone = self.zone.clone();
         let center = self.center.clone();
         let span = trace_span!("restore");
+        let policy = self.state.policy.clone().unwrap();
+        let persisted = self.state.instances.persisted.clone();
+        let obsolete = self.state.instances.obsolete.clone();
+        let snapshot_id = self.state.persistence.snapshot_id;
         self.state
             .persistence
             .ongoing
             .spawn_blocking(span, move || {
-                let mut handle = super::restore(&zone, &center, restorer);
+                let mut handle = super::restore(
+                    &zone,
+                    &center,
+                    restorer,
+                    &policy,
+                    persisted.as_ref(),
+                    &obsolete,
+                    snapshot_id,
+                );
                 handle.state.persistence.ongoing.finish();
             });
     }
@@ -160,6 +223,22 @@ impl ZonePersistenceHandle<'_> {
         fields(zone = %self.zone.name),
     )]
     pub fn start_loaded_persistence(&mut self, persister: LoadedZonePersister) {
+        let current = self
+            .state
+            .instances
+            .current
+            .as_ref()
+            .map(|i| &i.loaded)
+            .cloned();
+        let upcoming = self
+            .state
+            .instances
+            .upcoming
+            .as_ref()
+            .and_then(|i| i.loaded.as_ref())
+            .unwrap()
+            .clone();
+
         let zone = self.zone.clone();
         let center = self.center.clone();
         let span = trace_span!("loaded_persistence");
@@ -167,9 +246,8 @@ impl ZonePersistenceHandle<'_> {
             .persistence
             .ongoing
             .spawn_blocking(span, move || {
-                debug!("Persisting the loaded instance");
-                let persisted = persist_loaded(&zone, &center, persister);
-                debug!("Persisting the loaded instance completed");
+                persist_loaded(&zone, &center, current.as_ref(), &upcoming);
+                let persisted = persister.mark_complete();
 
                 // NOTE: The outer function, which is spawning the background
                 // task, has a lock of the zone state. Thus, the following lock
@@ -190,6 +268,15 @@ impl ZonePersistenceHandle<'_> {
         fields(zone = %self.zone.name),
     )]
     pub fn start_signed_persistence(&mut self, persister: SignedZonePersister) {
+        let current = self
+            .state
+            .instances
+            .current
+            .as_ref()
+            .map(|i| &i.signed)
+            .cloned();
+        let upcoming = self.state.instances.upcoming.clone().unwrap();
+
         let zone = self.zone.clone();
         let center = self.center.clone();
         let span = trace_span!("signed_persistence");
@@ -197,9 +284,8 @@ impl ZonePersistenceHandle<'_> {
             .persistence
             .ongoing
             .spawn_blocking(span, move || {
-                debug!("Persisting the signed instance");
-                let persisted = persist_signed(&zone, &center, persister);
-                debug!("Persisting the signed instance completed");
+                persist_signed(&zone, &center, current.as_ref(), &upcoming);
+                let persisted = persister.mark_complete();
 
                 // NOTE: The outer function, which is spawning the background
                 // task, has a lock of the zone state. Thus, the following lock

@@ -7,14 +7,24 @@ use std::{
     sync::Arc,
 };
 
+use bytes::Bytes;
 use cascade_zonedata::{DiffData, RegularRecord, SoaRecord, ZoneRestorer};
+use domain::base::Name;
 use domain::new::base::{
     RType, Record, SoaSerial, name::RevNameBuf, parse::ParseError, rdata::RecordData,
     utils::dst::UnsizedCopy, wire::SplitBytes,
 };
-use tracing::{info, trace};
+use tracing::{error, info, trace, warn};
 
-use crate::{center::Center, persistence::discard_excess_diffs, zone::Zone};
+use crate::{
+    center::Center,
+    persistence::discard_excess_diffs,
+    policy::PolicyVersion,
+    zone::{
+        InMemoryDiffLimits, InMemoryDiffTrimmer, SignedInstanceId, Zone,
+        instance::{LoadedInstanceId, ObsoleteInstances, PersistedInstance},
+    },
+};
 
 /// Restore the persisted data of a zone.
 ///
@@ -28,9 +38,335 @@ pub fn restore_both(
     zone: &Arc<Zone>,
     center: &Arc<Center>,
     restorer: &mut ZoneRestorer,
-) -> io::Result<bool> {
-    // TODO: Inline both functions, effectively merging them together.
-    Ok(restore_loaded(zone, center, restorer)? && restore_signed(zone, center, restorer)?)
+    policy: &PolicyVersion,
+    persisted: Option<&PersistedInstance>,
+    obsolete: &ObsoleteInstances,
+    snapshot_id: Option<SignedInstanceId>,
+) -> io::Result<Option<Restored>> {
+    let Some(snapshot_id) = snapshot_id else {
+        // Diffs are stored relative to the snapshot.
+        trace!("Skipping restoration -- Can't restore without a snapshot");
+        return Ok(None);
+    };
+
+    // Find the most recent signed instance.
+    let Some(latest_signed) = persisted
+        .as_ref()
+        .map(|p| &p.signed)
+        .or_else(|| obsolete.signed().next_back().map(|i| &i.inner))
+    else {
+        // No instances exist to be restored. Stop.
+        trace!("Skipping restoration -- there's nothing to restore");
+        return Ok(None);
+    };
+
+    // Limits for the in-memory diffs that will be restored.
+    let limits = InMemoryDiffLimits::compute(policy, latest_signed);
+
+    // Traverse from the newest instance to the oldest instance (starting with
+    // the persisted instance, which is not obsolete). The snapshotted instance
+    // (broken down into loaded and signed parts) should appear fairly early,
+    // because it should be quite recent. All the instances newer than it are
+    // saved because we will need to load their diffs and apply them to the
+    // snapshotted instance to recover the contents of the persisted instance.
+    //
+    // NOTE: The instances newer than the snapshot are separated between
+    // loaded and signed instances. We do not track the relative order between
+    // individual loaded and signed instances. For example, if instances are
+    // ordered `L0 L0S0 L0S1 L1 L1S0`, we would load them as `L0 L1` and `L0S0
+    // L0S1 L1S0`, and apply `L1` before `L0S0`.
+    //
+    // NOTE: We only load the diffs needed to recover the snapshot. Diffs of
+    // instances from _before_ the snapshot are loaded by `restore_obsolete()`.
+    // The diffs loaded here are passed to `restore_obsolete()` so it doesn't
+    // have to load them again.
+
+    // Find the snapshotted loaded instance.
+    let mut loaded = persisted
+        .as_ref()
+        .map(|p| &p.loaded)
+        .into_iter()
+        .chain(obsolete.per_load.iter().rev().map(|is| &is.loaded.inner));
+    let mut loaded_after_snapshot = Vec::new();
+    let loaded_snapshot = loop {
+        let Some(i) = loaded.next() else {
+            warn!("Bug: Could not find the snapshotted loaded instance");
+            return Ok(None);
+        };
+
+        if i.id == snapshot_id.0 {
+            // Found the snapshotted instance. Stop.
+            break i;
+        }
+
+        loaded_after_snapshot.push(i);
+    };
+
+    // Find the snapshotted signed instance.
+    let mut signed = persisted
+        .as_ref()
+        .map(|p| &p.signed)
+        .into_iter()
+        .chain(obsolete.signed().rev().map(|i| &**i));
+    let mut signed_after_snapshot = Vec::new();
+    let signed_snapshot = loop {
+        let Some(i) = signed.next() else {
+            warn!("Bug: Could not find the snapshotted signed instance");
+            return Ok(None);
+        };
+
+        if i.id == snapshot_id {
+            // Found the snapshotted instance. Stop.
+            break i;
+        }
+
+        signed_after_snapshot.push(i);
+    };
+
+    // A temporary buffer used for loading persisted files.
+    let mut buf = Vec::<u8>::new();
+
+    // Restore the snapshots.
+    restore_loaded_snapshot(
+        loaded_snapshot
+            .snapshot_path(&zone.name, &center.config)
+            .as_std_path(),
+        &mut buf,
+        restorer,
+    )?;
+    restore_signed_snapshot(
+        signed_snapshot
+            .snapshot_path(&zone.name, &center.config)
+            .as_std_path(),
+        &mut buf,
+        restorer,
+    )?;
+
+    let mut restored_obsolete = RestoredObsolete::default();
+
+    // NOTE: We first apply all diffs to the loaded snapshotted instance,
+    // recovering the data for the loaded persisted instance, and then we
+    // apply all diffs to the signed snapshotted instance, recovering the
+    // data for the signed persisted instance. While these diffs are being
+    // applied, the loaded and signed components of the instance being built
+    // are desynchronized (e.g. for instances `L0 L0S0 L0S1 L1 L1S0`, diffs will
+    // be applied in order `L0 L1 L0S0 L0S1 L1S0`, so `L1` gets applied before
+    // `L0S0`). This is not a problem because we do not require or check for
+    // synchronization during building. We can check for synchronization after
+    // both parts of the persisted instance are recovered.
+
+    // Restore loaded diffs after the snapshot (from oldest to newest).
+    let mut prev = loaded_snapshot;
+    for i in loaded_after_snapshot.into_iter().rev() {
+        let path = i.diff_from_prev_path(&zone.name, &center.config);
+        trace!(
+            id = ?i.id, %path,
+            "Restoring post-snapshot loaded instance diff"
+        );
+        let diff = restore_diff(path.as_std_path(), &mut buf)?;
+
+        restorer
+            .patch_loaded()
+            .ok_or(io::Error::other("Internal error: Patch failed"))?
+            .apply_patchset(diff.clone())
+            .map_err(|err| {
+                io::Error::other(format!(
+                    "A loaded-instance diff (loaded from {path:?}) appears to be corrupted: {err}"
+                ))
+            })?;
+
+        // The diff maps from the preceding instance to this one.
+        // Save it in terms of that preceding instance.
+        restored_obsolete.loaded_diffs.insert(prev.id, diff.into());
+        prev = i;
+    }
+
+    // Restore signed diffs after the snapshot (from oldest to newest).
+    let mut prev = signed_snapshot;
+    for i in signed_after_snapshot.into_iter().rev() {
+        let path = i.diff_from_prev_path(&zone.name, &center.config);
+        trace!(
+            id = ?i.id, %path,
+            "Restoring post-snapshot signed instance diff"
+        );
+        let diff = restore_diff(path.as_std_path(), &mut buf)?;
+
+        restorer
+            .patch_signed()
+            .ok_or(io::Error::other("Internal error: Patch failed"))?
+            .apply_patchset(diff.clone())
+            .map_err(|err| {
+                io::Error::other(format!(
+                    "A signed-instance diff (loaded from {path:?}) appears to be corrupted: {err}"
+                ))
+            })?;
+
+        // The diff maps from the preceding instance to this one.
+        // Save it in terms of that preceding instance.
+        restored_obsolete.signed_diffs.insert(prev.id, diff.into());
+        prev = i;
+    }
+
+    // Collect diffs to save in memory up to policy limits.
+    // Don't let errors here cause restoration as a whole to fail.
+    if let Err(error) = restore_obsolete(
+        &mut restored_obsolete,
+        obsolete,
+        limits,
+        &mut buf,
+        &zone.name,
+        &center.config,
+    ) {
+        warn!("Could not restore diffs for obsolete instances: {error}")
+    }
+
+    Ok(Some(Restored {
+        obsolete: restored_obsolete,
+    }))
+}
+
+/// The result of restoration.
+pub struct Restored {
+    /// The restoration of obsolete instances, if any.
+    pub obsolete: RestoredObsolete,
+}
+
+/// Restore obsolete instances.
+///
+/// The persisted diffs of obsolete instances will be restored, from the newest
+/// to the oldest instances, while respecting the specified limits for in-memory
+/// diffs.
+///
+/// The diffs will be written into `restored`. The caller may fill `restored`
+/// with diffs it has already loaded; these diffs will be reused if possible.
+/// These diffs will be trimmed if they exceed the specified in-memory diff
+/// limits.
+fn restore_obsolete(
+    restored: &mut RestoredObsolete,
+    instances: &ObsoleteInstances,
+    limits: InMemoryDiffLimits,
+    buf: &mut Vec<u8>,
+    zone_name: &Name<Bytes>,
+    config: &crate::Config,
+) -> io::Result<()> {
+    let mut trimmer = InMemoryDiffTrimmer::new(limits);
+
+    let mut old_loaded_diffs = std::mem::take(&mut restored.loaded_diffs);
+    let mut old_signed_diffs = std::mem::take(&mut restored.signed_diffs);
+
+    for i in instances.latest_signed.iter().rev() {
+        trimmer.account_signed(i);
+        if trimmer.exceeded() {
+            break;
+        }
+
+        if let Some(diff) = old_signed_diffs.remove(&i.id) {
+            restored.signed_diffs.insert(i.id, diff);
+            continue;
+        }
+
+        let path = i.diff_into_next_path(zone_name, config);
+        trace!(
+            id = ?i.id, %path,
+            "Loading obsolete signed instance diff",
+        );
+        let diff = restore_diff(path.as_std_path(), buf).map_err(|err| {
+            io::Error::other(format!(
+                "Could not restore old signed-instance diff (from {path:?}): {err}"
+            ))
+        })?;
+        restored.signed_diffs.insert(i.id, diff.into());
+    }
+
+    for is in instances.per_load.iter().rev() {
+        let i = &is.loaded;
+        trimmer.account_loaded(i);
+        if trimmer.exceeded() {
+            break;
+        }
+
+        if let Some(diff) = old_loaded_diffs.remove(&i.id) {
+            restored.loaded_diffs.insert(i.id, diff);
+        } else {
+            let path = i.diff_into_next_path(zone_name, config);
+            trace!(
+                id = ?i.id, %path,
+                "Loading obsolete loaded instance diff",
+            );
+            let diff = restore_diff(path.as_std_path(), buf).map_err(|err| {
+                io::Error::other(format!(
+                    "Could not restore old signed-instance diff (from {path:?}): {err}"
+                ))
+            })?;
+            restored.loaded_diffs.insert(i.id, diff.into());
+        }
+
+        // Load the related signed diffs.
+        for i in is.signed.iter().rev() {
+            trimmer.account_signed(i);
+            if trimmer.exceeded() {
+                break;
+            }
+
+            if let Some(diff) = old_signed_diffs.remove(&i.id) {
+                restored.signed_diffs.insert(i.id, diff);
+                continue;
+            }
+
+            let path = i.diff_into_next_path(zone_name, config);
+            trace!(
+                id = ?i.id, %path,
+                "Loading obsolete signed instance diff",
+            );
+            let diff = restore_diff(path.as_std_path(), buf).map_err(|err| {
+                io::Error::other(format!(
+                    "Could not restore old signed-instance diff (from {path:?}): {err}"
+                ))
+            })?;
+            restored.signed_diffs.insert(i.id, diff.into());
+        }
+    }
+
+    Ok(())
+}
+
+/// The result of restoring obsolete instances.
+#[derive(Default)]
+pub struct RestoredObsolete {
+    /// Diffs of obsolete loaded instances to save in memory.
+    pub loaded_diffs: foldhash::HashMap<LoadedInstanceId, Arc<DiffData>>,
+
+    /// Diffs of obsolete signed instances to save in memory.
+    pub signed_diffs: foldhash::HashMap<SignedInstanceId, Arc<DiffData>>,
+}
+
+impl RestoredObsolete {
+    /// Apply to an [`ObsoleteInstances`], adding the relevant diffs.
+    pub fn apply(mut self, instances: &mut ObsoleteInstances) {
+        for i in &mut instances.latest_signed {
+            if let Some(diff) = self.signed_diffs.remove(&i.id) {
+                i.diff_into_next = Some(diff);
+            }
+        }
+        for is in &mut instances.per_load {
+            let i = &mut is.loaded;
+            if let Some(diff) = self.loaded_diffs.remove(&i.id) {
+                i.diff_into_next = Some(diff);
+            }
+            for i in &mut is.signed {
+                if let Some(diff) = self.signed_diffs.remove(&i.id) {
+                    i.diff_into_next = Some(diff);
+                }
+            }
+        }
+        if !self.loaded_diffs.is_empty() || !self.signed_diffs.is_empty() {
+            warn!(
+                loaded = ?self.loaded_diffs.keys(),
+                signed = ?self.signed_diffs.keys(),
+                "Bug: some diffs were not used"
+            );
+        }
+    }
 }
 
 /// Restore the loaded instance data of a zone.
@@ -42,7 +378,8 @@ pub fn restore_both(
     skip_all,
     fields(zone = %zone.name),
 )]
-pub fn restore_loaded(
+#[allow(unused)]
+fn restore_loaded(
     zone: &Arc<Zone>,
     center: &Arc<Center>,
     restorer: &mut ZoneRestorer,
@@ -144,7 +481,8 @@ pub fn restore_loaded(
     skip_all,
     fields(zone = %zone.name),
 )]
-pub fn restore_signed(
+#[allow(unused)]
+fn restore_signed(
     zone: &Arc<Zone>,
     center: &Arc<Center>,
     restorer: &mut ZoneRestorer,
@@ -240,8 +578,12 @@ pub fn restore_signed(
         }
 
         let state = &mut *state;
-        if let Some(policy) = &state.policy {
-            state.instances.discard_excess_diffs(policy);
+        if let Some(policy) = &state.policy
+            && let Some(snapshot_id) = state.persistence.snapshot_id
+        {
+            state
+                .instances
+                .discard_excess_diffs(policy, snapshot_id, &zone.name, &center.config);
         }
     }
 
@@ -261,6 +603,7 @@ fn restore_loaded_snapshot(
     restorer: &mut ZoneRestorer,
 ) -> io::Result<()> {
     let (soa, records) = load_axfr_wire_dump(path, buf).map_err(|err| {
+        error!(path = %path.display(), "Could not restore the loaded snapshot: {err}");
         io::Error::other(format!(
             "Loading snapshot '{}' failed: {err}",
             path.display()
@@ -288,6 +631,7 @@ fn restore_signed_snapshot(
     restorer: &mut ZoneRestorer,
 ) -> io::Result<()> {
     let (soa, records) = load_axfr_wire_dump(path, buf).map_err(|err| {
+        error!(path = %path.display(), "Could not restore the signed snapshot: {err}");
         io::Error::other(format!(
             "Loading snapshot '{}' failed: {err}",
             path.display()
