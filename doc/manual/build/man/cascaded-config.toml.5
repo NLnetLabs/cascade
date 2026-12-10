@@ -34,7 +34,7 @@ cascaded-config.toml \- Cascade configuration file
 .sp
 Cascade uses the TOML format for its configuration file. A template can be
 generated using \fBcascade template config\fP\&. The provided values to the options
-below are the default values and are serving as a hint to the option\(aqs format.
+below are the default values and are serving as a hint to the option’s format.
 .sp
 \fBNote:\fP
 .INDENT 0.0
@@ -112,7 +112,7 @@ event of filesystem corruption.
 .INDENT 0.0
 .TP
 .B policy\-dir = \(dq/etc/cascade/policies\(dq
-The directory storing zone policies.
+The directory storing zone \%<#\:term-Zone> policies.
 .sp
 Zone policies are user\-managed files configuring groups of zones.  You can
 modify them as you like, then ask Cascade to reload them with \fBcascade
@@ -130,7 +130,7 @@ restored in the event of filesystem corruption.
 .INDENT 0.0
 .TP
 .B tsig\-store\-path = \(dq/var/lib/cascade/tsig\-keys.db\(dq
-The file storing TSIG key secrets.
+The file storing TSIG \%<#\:term-TSIG> key secrets.
 .sp
 This is an internal state file containing sensitive cryptographic material.
 It should not be modified manually, but it can be backed up and restored in
@@ -214,7 +214,7 @@ following levels are defined:
 .IP \(bu 2
 \fBerror\fP: Something went wrong (but Cascade can recover).
 .IP \(bu 2
-\fBcritical\fP: Something went wrong and Cascade can\(aqt function at all.
+\fBcritical\fP: Something went wrong and Cascade can’t function at all.
 .UNINDENT
 .UNINDENT
 .INDENT 0.0
@@ -271,12 +271,12 @@ file\-based logging difficult.
 .B daemonize = false
 Whether to apply internal daemonization.
 .sp
-\(aqDaemonization\(aq involves several steps:
+‘Daemonization’ involves several steps:
 .INDENT 7.0
 .IP \(bu 2
 Forking the process to disconnect it from the terminal
 .IP \(bu 2
-Tracking the new process\(aq PID (by storing it in a file)
+Tracking the new process’ PID (by storing it in a file)
 .IP \(bu 2
 Binding privileged ports (below 1024) as configured
 .IP \(bu 2
@@ -321,7 +321,7 @@ supported; only names can be used.
 \fBNote:\fP
 .INDENT 7.0
 .INDENT 3.5
-When using systemd, you should rely on its \(aqUser=\(aq and \(aqGroup=\(aq
+When using systemd, you should rely on its ‘User=’ and ‘Group=’
 options instead.  See <\%<https://\:www\:.freedesktop\:.org/\:software/\:systemd/\:man/\:latest/\:systemd\:.exec\:.html#\:User=>>.
 .UNINDENT
 .UNINDENT
@@ -332,7 +332,7 @@ The \fB[remote\-control]\fP section.
 .INDENT 0.0
 .TP
 .B servers = [\(dq127.0.0.1:4539\(dq, \(dq[::1]:4539\(dq]
-Where to serve Cascade\(aqs HTTP API.
+Where to serve Cascade’s HTTP API.
 .sp
 The HTTP API can be used to monitor and control Cascade.  The addresses
 refer to TCP sockets that will be listened on for HTTP requests.  At the
@@ -375,7 +375,7 @@ The \fB[signer.review]\fP section.
 .INDENT 0.0
 .TP
 .B servers = [\(dq127.0.0.1:4541\(dq, \(dq[::1]:4541\(dq]
-Where to serve signed zones for review.
+Where to serve signed zones \%<#\:term-Signed-zone> for review.
 .sp
 A DNS server will be bound to these addresses, and will serve the contents
 of all signed (but not necessarily published) zones.  This can be used to

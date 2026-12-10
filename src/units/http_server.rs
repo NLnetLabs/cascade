@@ -319,6 +319,14 @@ impl HttpServer {
         let do_zone_edit = || {
             let zone = center::get_zone(&state.center, &name).ok_or(ZoneEditError::NoSuchZone)?;
 
+            let r_zone = zone.read();
+            // The zone must be in maintenance mode, and passive/halted.
+            if !r_zone.maintenance_mode {
+                return Err(ZoneEditError::NotInMaintenanceMode);
+            } else if !r_zone.machine.is_waiting() && !r_zone.machine.is_halted() {
+                return Err(ZoneEditError::NotPassiveOrHalted);
+            }
+
             let center = &state.center;
             let mut state = state.center.state.lock().unwrap();
             let state = &mut *state;

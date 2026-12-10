@@ -366,6 +366,8 @@ pub enum ZoneEditError {
     NoSuchPolicy,
     NoSuchTsigKey,
     PolicyMidDeletion,
+    NotInMaintenanceMode,
+    NotPassiveOrHalted,
     Other(String),
 }
 
@@ -376,6 +378,8 @@ impl fmt::Display for ZoneEditError {
             Self::NoSuchPolicy => "no policy with that name exists",
             Self::NoSuchTsigKey => "no TSIG key with that name exists",
             Self::PolicyMidDeletion => "the specified policy is being deleted",
+            Self::NotInMaintenanceMode => "the zone is not in maintenance mode",
+            Self::NotPassiveOrHalted => "the zone is not in passive/hard-halt state",
             Self::Other(reason) => reason,
         })
     }
