@@ -11,6 +11,12 @@
 //! achieve this for the most part, and manually implements syslog output. It
 //! supports colorized output and (limited) dynamic reconfiguration.
 
+use std::{
+    fs::File,
+    io,
+    sync::{Arc, RwLock, RwLockReadGuard},
+};
+
 use camino::Utf8Path;
 use tracing::Subscriber;
 use tracing_subscriber::{Registry, layer::SubscriberExt, reload, util::SubscriberInitExt};
@@ -40,6 +46,11 @@ use crate::config::{LogLevel, LogTarget, LoggingConfig, RuntimeConfig};
 pub struct Logger {
     /// A handle for dynamically changing what is logged.
     handle: reload::Handle<Filter, Registry>,
+
+    /// When writing to a file, a copy of the writer.
+    ///
+    /// This is used to reload the log file to support log rotation.
+    file_writer: Option<FileWriter>,
 }
 
 impl Logger {
@@ -56,6 +67,8 @@ impl Logger {
         // Construct the filter that decides how data will be logged.
         let (filter, handle) = reload::Layer::new(Filter::new(config));
 
+        let mut file_writer = None;
+
         // Construct the writer layer.
         //
         // Different targets produce different writer types here, so code can't
@@ -63,7 +76,7 @@ impl Logger {
         match config.target.value() {
             LogTarget::File(path) => tracing_subscriber::registry()
                 .with(filter)
-                .with(new_file_writer(path)?)
+                .with(new_file_writer(path, &mut file_writer)?)
                 .init(),
 
             LogTarget::Stdout => tracing_subscriber::registry()
@@ -83,7 +96,10 @@ impl Logger {
                 .init(),
         }
 
-        Ok(Self { handle })
+        Ok(Self {
+            handle,
+            file_writer,
+        })
     }
 
     /// Apply a runtime change to the logging configuration.
@@ -91,6 +107,18 @@ impl Logger {
         self.handle
             .modify(|filter| filter.update(rt_config))
             .unwrap_or_else(|err| panic!("the logger panicked: {err}"));
+    }
+
+    /// Reload the log file.
+    ///
+    /// No-op if the current log output is not a file. If the log file cannot be
+    /// reopened, a warning is printed, but the old file continues to be used.
+    pub fn reload(&self) {
+        if let Some(writer) = &self.file_writer {
+            writer.reload();
+        } else {
+            tracing::debug!("Ignoring request to reload the logger; not writing to a log file")
+        }
     }
 }
 
@@ -151,25 +179,99 @@ impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for Filter {
 //----------- Writer initialization --------------------------------------------
 
 /// Construct a writer layer for targeting a file.
-fn new_file_writer<S>(path: &Utf8Path) -> Result<impl tracing_subscriber::Layer<S>, LaunchError>
+fn new_file_writer<S>(
+    path: &Utf8Path,
+    file_writer: &mut Option<FileWriter>,
+) -> Result<impl tracing_subscriber::Layer<S>, LaunchError>
 where
     S: Subscriber + for<'a> tracing_subscriber::registry::LookupSpan<'a>,
 {
-    let file = std::fs::OpenOptions::new()
-        .read(true)
-        .append(true)
-        .create(true)
-        .open(path)
-        .map_err(|error| LaunchError::Open {
-            path: path.into(),
-            error,
-        })?;
+    let writer = FileWriter::open(path)?;
+    *file_writer = Some(writer.clone());
 
     let layer = tracing_subscriber::fmt::Layer::new()
         .with_ansi(false)
-        .with_writer(file);
+        .with_writer(writer);
 
     Ok(layer)
+}
+
+/// A writer to a file.
+#[derive(Clone, Debug)]
+struct FileWriter {
+    path: Box<Utf8Path>,
+    writer: Arc<RwLock<File>>,
+}
+
+impl FileWriter {
+    /// Open a new file.
+    fn open(path: &Utf8Path) -> Result<Self, LaunchError> {
+        let file = std::fs::OpenOptions::new()
+            .read(true)
+            .append(true)
+            .create(true)
+            .open(path)
+            .map_err(|error| LaunchError::Open {
+                path: path.into(),
+                error,
+            })?;
+
+        Ok(Self {
+            path: path.into(),
+            writer: Arc::new(RwLock::new(file)),
+        })
+    }
+
+    /// Reload the file.
+    fn reload(&self) {
+        let file = match std::fs::OpenOptions::new()
+            .read(true)
+            .append(true)
+            .create(true)
+            .open(&*self.path)
+        {
+            Ok(file) => file,
+            Err(err) => {
+                tracing::warn!("Could not reload log file (at {:?}): {err}", self.path);
+                return;
+            }
+        };
+
+        *self.writer.write().unwrap() = file;
+    }
+}
+
+impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for FileWriter {
+    type Writer = FileWriterLock<'a>;
+
+    fn make_writer(&'a self) -> Self::Writer {
+        FileWriterLock(self.writer.read().unwrap())
+    }
+}
+
+/// A lock of a [`FileWriter`].
+struct FileWriterLock<'a>(RwLockReadGuard<'a, File>);
+
+impl io::Write for FileWriterLock<'_> {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        (&*self.0).write(buf)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        (&*self.0).flush()
+    }
+
+    fn write_vectored(&mut self, bufs: &[io::IoSlice<'_>]) -> io::Result<usize> {
+        (&*self.0).write_vectored(bufs)
+    }
+
+    fn write_all(&mut self, buf: &[u8]) -> io::Result<()> {
+        (&*self.0).write_all(buf)
+    }
+
+    fn write_fmt(&mut self, args: std::fmt::Arguments<'_>) -> io::Result<()> {
+        (&*self.0).write_fmt(args)
+    }
 }
 
 /// Construct a writer layer for targeting standard output.
@@ -181,7 +283,7 @@ where
     // 'supports_color', which is far more thorough.
     tracing_subscriber::fmt::Layer::new()
         .with_ansi(supports_color::on(supports_color::Stream::Stdout).is_some())
-        .with_writer(std::io::stdout)
+        .with_writer(io::stdout)
 }
 
 /// Construct a writer layer for targeting a file.
@@ -193,7 +295,7 @@ where
     // 'supports_color', which is far more thorough.
     tracing_subscriber::fmt::Layer::new()
         .with_ansi(supports_color::on(supports_color::Stream::Stdout).is_some())
-        .with_writer(std::io::stdout)
+        .with_writer(io::stdout)
 }
 
 /// Construct a new writer layer for targeting UNIX syslog.
@@ -480,7 +582,7 @@ pub enum LaunchError {
         path: Box<Utf8Path>,
 
         /// The underlying I/O error.
-        error: std::io::Error,
+        error: io::Error,
     },
 
     /// The syslog writer could not be initialized.
