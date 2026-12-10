@@ -33,7 +33,7 @@ level margin: \\n[rst2man-indent\\n[rst2man-indent-level]]
 cascade-zone \- Manage zones
 .SH SYNOPSIS
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \fB<COMMAND>\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \%<#\:term-Zone> \fB<COMMAND>\fP
 .sp
 \fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \fBadd\fP \fB[OPTIONS]\fP \fB\-\-source <SOURCE>\fP \fB\-\-policy <POLICY>\fP \fB<NAME>\fP
 .sp
@@ -164,8 +164,8 @@ the operation completes.
 .INDENT 0.0
 .TP
 .B set\-last\-signed\-serial
-Set the zone state variable that keeps track of the last serial number used
-for the signed zone.
+Set the zone state variable that keeps track of the last serial number \%<#\:term-Serial-number> used
+for the signed zone \%<#\:term-Signed-zone>\&.
 .sp
 In case of counter policy,
 this causes the serial number of the next signed zone to be
@@ -176,29 +176,29 @@ the next signed zone will be one higher.
 It also affects whether the next serial is considered larger than
 the previous serial. This can make a difference when switching
 serial policies or (in the case of the keep policy) when the
-serial number of the unsigned zone went backwards.
+serial number of the unsigned zone \%<#\:term-Unsigned-zone> went backwards.
 .UNINDENT
 .SH OPTIONS FOR ZONE ADD
 .INDENT 0.0
 .TP
 .B \-\-source <IP>[:<PORT>][^<TSIG_KEY_NAME>]|<ZONEFILE_PATH>
 The zone source can be the IP address of an upstream nameserver (with
-or without port, defaults to port 53) or the path to a zone file locally
+or without port, defaults to port 53) or the path to a zone file \%<#\:term-Zone-file> locally
 available to the \fBcascaded\fP daemon.
 .sp
 When specifying an upstream nameserver you may also optionally specify
-the name of an \fBRFC 8945\fP \%<https://\:datatracker\:.ietf\:.org/\:doc/\:html/\:rfc8945\:.html> TSIG key that should be used to authenticate
+the name of an \fBRFC 8945\fP \%<https://\:datatracker\:.ietf\:.org/\:doc/\:html/\:rfc8945\:.html> TSIG \%<#\:term-TSIG> key that should be used to authenticate
 communication with the upstream.
 .sp
 Zones sourced from an upstream nameserver will be automatically updated
-if a new version is detected via a SOA query, either based on the zone\(aqs
-SOA record timers, or in response to an \fBRFC 1996\fP \%<https://\:datatracker\:.ietf\:.org/\:doc/\:html/\:rfc1996\:.html> NOTIFY message from
+if a new version is detected via a SOA \%<#\:term-SOA> query, either based on the zone\(aqs
+SOA record timers, or in response to an \fBRFC 1996\fP \%<https://\:datatracker\:.ietf\:.org/\:doc/\:html/\:rfc1996\:.html> NOTIFY \%<#\:term-NOTIFY> message from
 the upstream.
 .sp
 Zones can also be manualy updated via \fBcascade\fP \fBreload\fP\&.
 .sp
-For zones that have already been retrieved at least once via AXFR, subsequent
-refreshes will attempt to use IXFR and fallback to AXFR if IXFR is not
+For zones that have already been retrieved at least once via AXFR \%<#\:term-AXFR>, subsequent
+refreshes will attempt to use IXFR \%<#\:term-IXFR> and fallback to AXFR if IXFR is not
 available.
 .sp
 \fBNote:\fP
@@ -224,21 +224,21 @@ If using a TSIG key the key must first be added to Cascade via
 .B \-\-policy <POLICY>
 Policy to use for this zone.
 .sp
-Note: At present to use a HSM with a zone the HSM must exist and be
-configured in the policy used by the zone when the zone is added. It is not
-possible to change it later in this alpha version of Cascade.
+Note: At present to use a HSM \%<#\:term-Hardware-security-module-HSM> with a zone
+the HSM must exist and be configured in the policy used by the zone when the zone is
+added. It is not possible to change it later in this alpha version of Cascade.
 .UNINDENT
 .INDENT 0.0
 .TP
 .B \-\-import\-public\-key <IMPORT_PUBLIC_KEY>
-Import a public key to be included in the DNSKEY RRset.
+Import a public key to be included in the DNSKEY \%<#\:term-DNSKEY> RRset \%<#\:term-Resource-Record-Set-RRset>\&.
 .sp
 This needs to be a file path accessible by the Cascade daemon.
 .UNINDENT
 .INDENT 0.0
 .TP
 .B \-\-import\-ksk\-file <IMPORT_KSK_FILE>
-Import a key pair as a KSK.
+Import a key pair as a KSK \%<#\:term-Key-signing-key-KSK>\&.
 .sp
 The file path needs to either be a public key file of the KSK with
 extension .key, or a private key file of the KSK with extension .private.
@@ -249,7 +249,7 @@ specified paths and must remain accessible to the server.
 .INDENT 0.0
 .TP
 .B \-\-import\-zsk\-file <IMPORT_ZSK_FILE>
-Import a key pair as a ZSK.
+Import a key pair as a ZSK \%<#\:term-Zone-signing-key-ZSK>\&.
 .sp
 The file path needs to either be a public key file of the ZSK with
 extension .key, or a private key file of the ZSK with extension .private.
@@ -260,7 +260,7 @@ specified paths and must remain accessible to the server.
 .INDENT 0.0
 .TP
 .B \-\-import\-csk\-file <IMPORT_CSK_FILE>
-Import a key pair as a CSK.
+Import a key pair as a CSK \%<#\:term-Combined-signing-key-CSK>\&.
 .sp
 The file path needs to either be a public key file of the CSK with
 extension .key, or a private key file of the CSK with extension .private.
@@ -378,8 +378,8 @@ The name of the zone to override.
 .INDENT 0.0
 .TP
 .B \-\-detailed
-Print detailed information about the zone, including a zone\(aqs DNSSEC key
-identifiers in use, as well as the new DNSKEY records during key rolls.
+Print detailed information about the zone, including a zone\(aqs DNSSEC key identifiers
+in use, as well as the new DNSKEY records during key rolls \%<#\:term-Key-rollover>\&.
 .UNINDENT
 .INDENT 0.0
 .TP

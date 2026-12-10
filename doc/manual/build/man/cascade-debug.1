@@ -39,6 +39,8 @@ Added in version 0.1.0\-beta1.
 \fBcascade\fP \fB[GLOBAL OPTIONS]\fP debug \fB<COMMAND>\fP
 .sp
 \fBcascade\fP \fB[GLOBAL OPTIONS]\fP debug \fBchange\-logging\fP \fB[OPTIONS]\fP
+.sp
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP debug \fBreload\-log\-file\fP \fB[OPTIONS]\fP
 .SH DESCRIPTION
 .sp
 Debug / troubleshoot Cascade.  The sub\-commands here are tools for analyzing
@@ -57,6 +59,15 @@ Change how Cascade logs information.
 The location where logs are written to cannot be changed; but the information
 being logged can be changed.
 .UNINDENT
+.INDENT 0.0
+.TP
+.B reload\-log\-file
+Make Cascade reload the log file it is writing to.
+.sp
+If Cascade has been configured to write logs to a file, that file will be
+reloaded. This is intended for use with external log rotation mechanisms.
+If Cascade has not been configured to write to a file, this is a no\-op.
+.UNINDENT
 .SH OPTIONS FOR DEBUG CHANGE-LOGGING
 .INDENT 0.0
 .TP
@@ -71,6 +82,12 @@ Select internal Cascade modules to selectively log trace\-level information
 for.  The names of such modules can be found in the log files.  All other
 modules will continue using the log level.
 .UNINDENT
+.INDENT 0.0
+.TP
+.B \-h, \-\-help
+Print the help text (short summary with \fB\-h\fP, long help with \fB\-\-help\fP).
+.UNINDENT
+.SH OPTIONS FOR DEBUG RELOAD-LOG-FILE
 .INDENT 0.0
 .TP
 .B \-h, \-\-help
