@@ -45,7 +45,7 @@ policy files, then update Cascade with \fBcascade policy reload\fP\&.  Note that
 .IP \(bu 2
 Cascade maintains an internal copy of all policies, and will use this until
 \fBcascade policy reload\fP is used.  If reloading fails, Cascade will continue
-to use its existing internal copy.  It won’t reload policies if it restarts.
+to use its existing internal copy.  It won\(aqt reload policies if it restarts.
 .IP \(bu 2
 Policies cannot be removed if they are attached to zones; those zones need
 to be deleted or shifted to a different policy first.  If you remove a used
@@ -183,7 +183,7 @@ The default value is \fB\(dqoff\(dq\fP\&.
 .B hook = \(dq\(dq
 A hook for reviewing a loaded zone. This is a path to an executable.
 .sp
-This command string will be executed in the user’s shell when a new version
+This command string will be executed in the user\(aqs shell when a new version
 of a zone is loaded.
 .sp
 It will receive the following information via environment variables:
@@ -248,7 +248,7 @@ How long keys are considered valid for.
 If a key has been used for longer than this time, it is considered expired,
 and (if enabled) it will automatically be rolled over to a new key.  Even if
 automatic rollovers are not enabled, the key will be reported as expired.
-This is a soft condition – DNSSEC does not have a concept of key expiry,
+This is a soft condition \-\- DNSSEC does not have a concept of key expiry,
 and it will not break DNSSEC validation \%<#\:term-Validation>, but it is usually important to the
 security of the zone.
 .sp
@@ -306,8 +306,8 @@ to wait until some records are visible globally to progress key rollovers.  If
 this is disabled, the user will have to inform Cascade when these conditions
 are reached manually.
 .sp
-For this setting to work, Cascade must have network access to the zone’s
-public nameservers and the parent zone \%<#\:term-Parent-Zone>’s public nameservers.
+For this setting to work, Cascade must have network access to the zone\(aqs
+public nameservers and the parent zone \%<#\:term-Parent-Zone>\(aqs public nameservers.
 .UNINDENT
 .INDENT 0.0
 .TP
@@ -327,7 +327,7 @@ public nameservers and the parent zone \%<#\:term-Parent-Zone>’s public namese
 Whether to automatically wait for cache expiry.
 .sp
 If this is enabled, Cascade will automatically progress through key rollover
-steps that need to wait for downstream users’ DNS caches to expire.  It will
+steps that need to wait for downstream users\(aq DNS caches to expire.  It will
 estimate the right amount of time to wait based on record TTLs \%<#\:term-TTL>\&.
 .UNINDENT
 .INDENT 0.0
@@ -352,13 +352,13 @@ contact public DNS servers to detect when new records are visible globally.
 \fBauto\-done\fP specifically affects automatic checks for the last step of key
 rollovers, and is independent from \fBauto\-report\fP\&.
 .sp
-For this setting to work, Cascade must have network access to the zone’s
-public nameservers and the parent zone’s public nameservers.
+For this setting to work, Cascade must have network access to the zone\(aqs
+public nameservers and the parent zone\(aqs public nameservers.
 .UNINDENT
 .INDENT 0.0
 .TP
 .B ds\-algorithm = \(dqSHA\-256\(dq
-The hash algorithm used by the parent zones’ DS \%<#\:term-DS> records.
+The hash algorithm used by the parent zones\(aq DS \%<#\:term-DS> records.
 .sp
 Supported options:
 .INDENT 7.0
@@ -382,8 +382,8 @@ files for on\-disk keys or removing it from the HSM \%<#\:term-Hardware-security
 Delay after which expired keys will be removed when auto\-remove is true.
 .sp
 An integer value is interpreted as seconds. A string is interpreted as
-time string with a number followed by a unit (i.e. “s”, “m”, “h”, “d”,
-or “w”).
+time string with a number followed by a unit (i.e. \(dqs\(dq, \(dqm\(dq, \(dqh\(dq, \(dqd\(dq,
+or \(dqw\(dq).
 .UNINDENT
 .INDENT 0.0
 .TP
@@ -465,7 +465,7 @@ or \fBw\fP).
 The amount of time remaining before expiry when signatures will be
 regenerated.
 .sp
-In order to prevent a zone’s signatures from appearing invalid, they
+In order to prevent a zone\(aqs signatures from appearing invalid, they
 have to be regenerated before they expire.  That hard limit is set by
 \fBsignature\-lifetime\fP above.  This setting controls how long before expiry
 signatures will be regenerated; it must be less than the \fBsignature\-lifetime\fP
@@ -600,7 +600,7 @@ string consisting of a number followed by a unit (i.e. \fBs\fP, \fBm\fP, \fBh\fP
 The amount of time remaining before expiry when signatures will be
 regenerated.
 .sp
-In order to prevent a zone’s signatures from appearing invalid, they
+In order to prevent a zone\(aqs signatures from appearing invalid, they
 have to be regenerated before they expire.  That hard limit is set by
 \fBsignature\-lifetime\fP above.  This setting controls how long before expiry
 signatures will be regenerated; it must be less than the \fBsignature\-lifetime\fP
@@ -689,7 +689,7 @@ At the moment, the review hook will only be run if this is set to true.
 .B cmd\-hook = \(dq\(dq
 A hook for reviewing a signed zone. This is a path to an executable.
 .sp
-This command string will be executed in the user’s shell when a new version of
+This command string will be executed in the user\(aqs shell when a new version of
 a zone is signed.  At the moment, it will only be run if \fBrequired\fP is true.
 .sp
 It will receive the following information via environment variables:
@@ -723,7 +723,7 @@ If no nameservers are specified, no NOTIFY messages will be sent.
 .sp
 Each nameserver must be specified as a string in the form:
 .sp
-\fI“<IP>[:<PORT>][^<TSIG_KEY_NAME>]”\fP
+\fI\(dq<IP>[:<PORT>][^<TSIG_KEY_NAME>]\(dq\fP
 .sp
 If a TSIG key name is specified, a key by that name must exist in the
 Cascade TSIG key store and will be used to authenticate communication with
@@ -739,12 +739,12 @@ nameserver.
 .sp
 Each nameserver must be specified as a string in the form:
 .sp
-\fI“<IP>[^<TSIG_KEY_NAME>]”\fP
+\fI\(dq<IP>[^<TSIG_KEY_NAME>]\(dq\fP
 .UNINDENT
 .INDENT 0.0
 .TP
 .B max\-diffs = 5
-The maximum number of “sequences of differential information” (diffs) that
+The maximum number of \(dqsequences of differential information\(dq (diffs) that
 the server may store per zone in order to respond to RFC 1995 Incremental
 Zone Transfer (IXFR \%<#\:term-IXFR>) requests.
 .sp

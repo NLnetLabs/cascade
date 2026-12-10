@@ -118,7 +118,7 @@ Report that the final changes have propagated and the roll is done
 .INDENT 0.0
 .TP
 .B <KEY>
-The key to remove. This is the key’s URI as reported by \fBcascade zone
+The key to remove. This is the key\(aqs URI as reported by \fBcascade zone
 status\fP\&.
 .UNINDENT
 .SH OPTIONS FOR KEYSET REMOVE-KEY
@@ -147,7 +147,7 @@ The CDS RRset includes the CDNSKEY \%<#\:term-CDNSKEY> RRset and signatures.
 .INDENT 7.0
 .INDENT 3.5
 The DS and CDS RRset is only available during the appropriate
-step of a key roll. So, if the output is empty, check the zone’s key
+step of a key roll. So, if the output is empty, check the zone\(aqs key
 roll status to see if it may still be waiting for propagation of e.g.
 the new DNSKEY. If you need the DS RRset even if cascade is still
 waiting for propagation, you can use \fBcascade keyset <zone> get

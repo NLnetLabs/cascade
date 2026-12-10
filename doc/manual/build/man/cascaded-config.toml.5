@@ -34,7 +34,7 @@ cascaded-config.toml \- Cascade configuration file
 .sp
 Cascade uses the TOML format for its configuration file. A template can be
 generated using \fBcascade template config\fP\&. The provided values to the options
-below are the default values and are serving as a hint to the option’s format.
+below are the default values and are serving as a hint to the option\(aqs format.
 .sp
 \fBNote:\fP
 .INDENT 0.0
@@ -214,7 +214,7 @@ following levels are defined:
 .IP \(bu 2
 \fBerror\fP: Something went wrong (but Cascade can recover).
 .IP \(bu 2
-\fBcritical\fP: Something went wrong and Cascade can’t function at all.
+\fBcritical\fP: Something went wrong and Cascade can\(aqt function at all.
 .UNINDENT
 .UNINDENT
 .INDENT 0.0
@@ -271,12 +271,12 @@ file\-based logging difficult.
 .B daemonize = false
 Whether to apply internal daemonization.
 .sp
-‘Daemonization’ involves several steps:
+\(aqDaemonization\(aq involves several steps:
 .INDENT 7.0
 .IP \(bu 2
 Forking the process to disconnect it from the terminal
 .IP \(bu 2
-Tracking the new process’ PID (by storing it in a file)
+Tracking the new process\(aq PID (by storing it in a file)
 .IP \(bu 2
 Binding privileged ports (below 1024) as configured
 .IP \(bu 2
@@ -321,7 +321,7 @@ supported; only names can be used.
 \fBNote:\fP
 .INDENT 7.0
 .INDENT 3.5
-When using systemd, you should rely on its ‘User=’ and ‘Group=’
+When using systemd, you should rely on its \(aqUser=\(aq and \(aqGroup=\(aq
 options instead.  See <\%<https://\:www\:.freedesktop\:.org/\:software/\:systemd/\:man/\:latest/\:systemd\:.exec\:.html#\:User=>>.
 .UNINDENT
 .UNINDENT
@@ -332,7 +332,7 @@ The \fB[remote\-control]\fP section.
 .INDENT 0.0
 .TP
 .B servers = [\(dq127.0.0.1:4539\(dq, \(dq[::1]:4539\(dq]
-Where to serve Cascade’s HTTP API.
+Where to serve Cascade\(aqs HTTP API.
 .sp
 The HTTP API can be used to monitor and control Cascade.  The addresses
 refer to TCP sockets that will be listened on for HTTP requests.  At the
