@@ -14,9 +14,9 @@ Released yyyy-mm-dd.
 ### Acknowledgements
 -->
 
-## Unreleased version
+## 0.1.0-beta9 'Rosa & Rita'
 
-### Breaking changes
+Released 2026-12-11.
 
 ### New
 
@@ -63,6 +63,11 @@ Released yyyy-mm-dd.
 - Rewrite the Architecture page. ([#1042] by @AlexanderBand)
 
 - Expand glossary page. ([#1039] by @AlexanderBand)
+
+### Acknowledgements
+
+Thanks to @bortzmeyer and @thgoebel for providing valuable feedback and
+contributing to Cascade!
 
 [#630]: https://github.com/NLnetLabs/cascade/pull/630
 [#986]: https://github.com/NLnetLabs/cascade/issues/986
