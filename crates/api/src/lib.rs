@@ -178,6 +178,15 @@ pub struct TraceTarget(pub String);
 /// The result of a [`ChangeLogging`] command.
 pub type ChangeLoggingResult = ();
 
+//----------- ReloadLogFile ----------------------------------------------------
+
+/// Reload the log file being written to.
+#[derive(Deserialize, Serialize, Debug, Clone)]
+pub struct ReloadLogFile {}
+
+/// The result of a [`ReloadLogFile`] command.
+pub type ReloadLogFileResult = ();
+
 //------------------------------------------------------------------------------
 
 #[derive(Deserialize, Serialize, Debug, Clone)]

@@ -10,6 +10,8 @@ Synopsis
 
 :program:`cascade` ``[GLOBAL OPTIONS]`` debug :subcmd:`change-logging` ``[OPTIONS]``
 
+:program:`cascade` ``[GLOBAL OPTIONS]`` debug :subcmd:`reload-log-file` ``[OPTIONS]``
+
 Description
 -----------
 
@@ -33,6 +35,14 @@ Commands
    The location where logs are written to cannot be changed; but the information
    being logged can be changed.
 
+.. subcmd:: reload-log-file
+
+   Make Cascade reload the log file it is writing to.
+
+   If Cascade has been configured to write logs to a file, that file will be
+   reloaded. This is intended for use with external log rotation mechanisms.
+   If Cascade has not been configured to write to a file, this is a no-op.
+
 Options for :subcmd:`debug change-logging`
 ------------------------------------------
 
@@ -46,6 +56,13 @@ Options for :subcmd:`debug change-logging`
    Select internal Cascade modules to selectively log trace-level information
    for.  The names of such modules can be found in the log files.  All other
    modules will continue using the log level.
+
+.. option:: -h, --help
+
+   Print the help text (short summary with ``-h``, long help with ``--help``).
+
+Options for :subcmd:`debug reload-log-file`
+------------------------------------------
 
 .. option:: -h, --help
 
