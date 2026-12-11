@@ -1,6 +1,8 @@
 //! Cascade's central command.
 
 use std::collections::HashMap;
+use std::fs::create_dir;
+use std::io::ErrorKind;
 use std::{
     fmt, io,
     sync::{Arc, Mutex},
@@ -8,8 +10,10 @@ use std::{
 };
 
 use bytes::Bytes;
+use camino::{Utf8Path, Utf8PathBuf};
 use domain::base::Name;
 use domain::dnssec::sign::keys::keyset::UnixTime;
+use jiff::{Timestamp, Unit};
 use tracing::{debug, error, info, trace};
 
 use crate::api::{self, KeyImport, TsigAddError, TsigAddResult};
@@ -18,7 +22,6 @@ use crate::hsm::HsmStore;
 use crate::loader::Loader;
 use crate::loader::zone::LoaderZoneHandle;
 use crate::metrics::Metrics;
-use crate::persistence::zone::PersistenceState;
 use crate::persistence::{Compacter, Persister, Restorer};
 use crate::server::{LoadedReviewServer, PublicationServer, SignedReviewServer};
 use crate::state::{HsmSpec, PolicySpec};
@@ -166,7 +169,7 @@ pub async fn add_zone(
                 center,
             };
             let (loaded_reviewer, signed_reviewer, viewer) =
-                handle.storage().abandon_loaded_restoration(restorer);
+                handle.storage().abandon_restoration(restorer);
 
             // Update the zone servers.
             LoadedReviewServer::add_zone(handle.center, handle.zone.clone(), loaded_reviewer);
@@ -276,10 +279,19 @@ pub fn remove_zone(center: &Arc<Center>, name: Name<Bytes>) -> Result<(), ZoneRe
         }
     }
 
+    // Move keys to the attic.
+    let now = Timestamp::now();
+    let rounded_now = now.round(Unit::Second).expect("rounding should not fail");
+    let attic_name = format!("{}-{}", rounded_now, name);
+    let attic_path = create_unique_directory(&center.config.attic_dir, &attic_name)?;
+    KeyManager::move_to_attic(center, attic_path, zone)?;
+
     let ZoneByName(zone) = state
         .zones
         .take(&name)
         .expect("the zone was found just above");
+
+    let mut handle = zone.write_handle(center);
 
     // Remove the zone from all the places it might be stored.
     // The zone might not have made it to these places, but that's not an issue
@@ -298,23 +310,15 @@ pub fn remove_zone(center: &Arc<Center>, name: Name<Bytes>) -> Result<(), ZoneRe
     // retry the zone removal at a later moment. An alternative could be to
     // track 'mid-removal' of a zone so that we can detect an incomplete
     // attempt to remove a zone.
-    PersistenceState::clear(center, &zone);
+    handle.persistence().clear();
     LoadedReviewServer::remove_zone(center, &zone);
     SignedReviewServer::remove_zone(center, &zone);
     PublicationServer::remove_zone(center, &zone);
 
-    let mut zone_state = zone.state.write_cleanly();
-
-    ZoneHandle {
-        zone: &zone,
-        state: &mut zone_state,
-        center,
-    }
-    .loader()
-    .prep_removal();
+    handle.loader().prep_removal();
 
     // Update the policy's referenced zones.
-    if let Some(policy) = zone_state.policy.take() {
+    if let Some(policy) = handle.state.policy.take() {
         let policy = state
             .policies
             .get_mut(&policy.name)
@@ -328,7 +332,7 @@ pub fn remove_zone(center: &Arc<Center>, name: Name<Bytes>) -> Result<(), ZoneRe
     if let crate::loader::Source::Server {
         tsig_key: Some(key_name),
         ..
-    } = &zone_state.loader.source
+    } = &handle.state.loader.source
     {
         state
             .tsig_store
@@ -340,9 +344,8 @@ pub fn remove_zone(center: &Arc<Center>, name: Name<Bytes>) -> Result<(), ZoneRe
     }
 
     // Persist the state file one last time.
-    zone_state.record_event(HistoricalEvent::Removed, None);
-    std::mem::drop(zone_state);
-    crate::zone::save_state_now(center, &zone);
+    handle.state.record_event(HistoricalEvent::Removed, None);
+    let _ = handle.get().save_state_now();
 
     // TODO: Remove the zone state file?
 
@@ -367,6 +370,50 @@ pub async fn add_tsig_key(
     info!("Added TSIG key '{name}'");
 
     Ok(TsigAddResult)
+}
+
+fn create_unique_directory(
+    parent_dir: &Utf8Path,
+    name: &str,
+) -> Result<Utf8PathBuf, ZoneRemoveError> {
+    // Try the requested name first.
+    let attic_path = parent_dir.join(name);
+    match create_dir(&attic_path) {
+        Ok(_) => return Ok(attic_path),
+        Err(e) => {
+            if !matches!(e.kind(), ErrorKind::AlreadyExists) {
+                return Err(ZoneRemoveError::Other {
+                    err: format!("unable to create attic directory {}: {e}", attic_path),
+                });
+            }
+
+            // Continue with different variations.
+        }
+    }
+
+    // Try with different suffixes.
+    for i in 0..1000 {
+        let tmp_name = format!("{name}#{i}");
+        let attic_path = parent_dir.join(tmp_name);
+        match create_dir(&attic_path) {
+            Ok(_) => return Ok(attic_path),
+            Err(e) => {
+                if !matches!(e.kind(), ErrorKind::AlreadyExists) {
+                    return Err(ZoneRemoveError::Other {
+                        err: format!("unable to create attic directory {}: {e}", attic_path),
+                    });
+                }
+
+                // Continue with other variations.
+            }
+        }
+    }
+    Err(ZoneRemoveError::Other {
+        err: format!(
+            "unable to create attic directory {}#n after many tries",
+            attic_path
+        ),
+    })
 }
 
 //----------- State ------------------------------------------------------------
@@ -525,7 +572,6 @@ impl From<ZoneAddError> for api::ZoneAddError {
 //----------- ZoneRemoveError --------------------------------------------------
 
 /// An error removing a zone.
-#[expect(clippy::enum_variant_names, reason = "listing failure conditions")]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ZoneRemoveError {
     /// No such name could be found.
@@ -536,6 +582,9 @@ pub enum ZoneRemoveError {
 
     /// The zone is not in passive/hard-halt state.
     NotPassiveOrHalted,
+
+    /// An error occured while (re)moving the zone's state.
+    Other { err: String },
 }
 
 impl std::error::Error for ZoneRemoveError {}
@@ -546,6 +595,7 @@ impl fmt::Display for ZoneRemoveError {
             Self::NotFound => "no such zone was found",
             Self::NotInMaintenanceMode => "the zone is not in maintenance mode",
             Self::NotPassiveOrHalted => "the zone is not in passive/hard-halt state",
+            Self::Other { err } => err,
         })
     }
 }
@@ -556,6 +606,7 @@ impl From<ZoneRemoveError> for api::ZoneRemoveError {
             ZoneRemoveError::NotFound => Self::NotFound,
             ZoneRemoveError::NotInMaintenanceMode => Self::NotInMaintenanceMode,
             ZoneRemoveError::NotPassiveOrHalted => Self::NotPassiveOrHalted,
+            ZoneRemoveError::Other { err } => Self::Other { err },
         }
     }
 }

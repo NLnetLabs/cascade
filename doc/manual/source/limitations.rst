@@ -1,10 +1,10 @@
 Known Limitations
 =================
 
-.. important:: Cascade is a hidden signer. As such, it is *not* a complete 
-   authoritative DNS server. Cascade will not reply with the AA or AD flag 
+.. important:: Cascade is a :term:`hidden signer`. As such, it is *not* a complete
+   authoritative DNS server. Cascade will not reply with the AA or AD flag
    set, nor can it reply to DNSSEC queries. Instead, Cascade is intended to
-   be used with a proper secondary serving the signed zones to actual 
+   be used with a proper secondary serving the :term:`signed zones <Signed zone>` to actual
    clients.
 
 Expectations for the Beta Release
@@ -15,9 +15,9 @@ Expectations for the Beta Release
    to us.
 
 - The included functionality should work correctly for simple scenarios with
-  correct inputs when running on setups (O/S, HSM) that we have tested on.
+  correct inputs when running on setups (O/S, :term:`HSM <Hardware security module (HSM)>`) that we have tested on.
 - Handling of incorrect inputs, edge cases, more complex scenarios, non-default
-  policy settings, and so on *may be incomplete or incorrect*. Please 
+  policy settings, and so on *may be incomplete or incorrect*. Please
   :ref:`report any bugs you find <reach-out>`
 - The user experience is a *work-in-progress*. The goal of Cascade is not only
   to be a correctly functioning DNSSEC signer which makes it easy to do the
@@ -47,8 +47,8 @@ Improvements
 - An HSM is not required.
 - More suited to containerized usage:
 
-    - Supports stdout/stderr logging as well as syslog.
-    - Single daemon per image.
+  - Supports stdout/stderr logging as well as syslog.
+  - Single daemon per image.
 
 - Rust.
 - Observability (Still a Work-In-Progress).
@@ -76,10 +76,10 @@ OpenDNSSEC that will be added in a future release:
 Other known limitations
 -----------------------
 
-- No NOTIFY retry support.
+- No :term:`NOTIFY` retry support.
 - No NOTIFY "Notify Set" (:RFC:`1996`) discovery.
 - No KMIP batching support.
 - No DNS UPDATE support.
-- HSM algorithm support is limited to RSASHA256 and ECDSAP256SHA256.
+- Use of Ed448 and Ed25519 with a HSM is only supported at present with PKCS#11 HSMs via :program:`cascade-hsm-bridge`, not when connecting directly to a KMIP capable HSM.
 - Changing a policy to use an HSM will not affect existing zones.
 - Memory usage can be improved.

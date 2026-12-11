@@ -18,7 +18,7 @@ documentation = "https://cascade.docs.nlnetlabs.nl"
 repository = "https://github.com/NLnetLabs/cascade"
 license = "BSD-3-Clause"
 
-version = "0.1.0-beta7"
+version = "0.1.0-beta9-dev"
 rust-version = "1.88"
 edition = "2024"
 
@@ -67,15 +67,18 @@ default-features = false
 #
 # It is maintained by us (NLnet Labs).
 [workspace.dependencies.domain]
-git = "https://github.com/NLnetLabs/domain"
-branch = "main"
+version = "0.13.1"
 
 # 'domain-kmip' offers KMIP support for DNSSEC signatures.
 #
 # It is maintained by us (NLnet Labs).
 [workspace.dependencies.domain-kmip]
-git = "https://github.com/NLnetLabs/domain-kmip"
-branch = "main"
+version = "0.0.2"
+# domain-kmip uses RustLS with the default aws-lc-rs crypto backend. To avoid
+# using ring and openssl AND aws-lc-rs, tell domain-kmip to use the ring
+# feature of kmip-protocol so that it will use the ring feature of rustls.
+default-features = false
+features = ["ring"]
 
 # Cascade contains many performance-sensitive hashmaps and is not expected to
 # be accessible to attackers.  'std's default hasher, which is slow but secure
@@ -130,6 +133,7 @@ serde              = { workspace = true, features = ["derive", "rc"] }
 rayon = "1.10.0"
 serde_json         = "1.0"
 url                = { version = "2.4", features = ["serde"] }
+scheduled-thread-pool = { version = "=0.2.7" } # pin to 0.2.7 to prevent dependingb on newer parking_lot and lock_api versions which don't compile with Rust < 1.95.
 
 serde_with.workspace = true
 
@@ -219,7 +223,6 @@ features = [
 
 [dependencies.domain-kmip]
 workspace = true
-features = []
 
 [dependencies.tokio]
 workspace = true
@@ -343,3 +346,7 @@ dnst = "*"
 
 [package.metadata.generate-rpm.recommends]
 cascade-hsm-bridge = "*"
+
+
+[lints.rust]
+dead_code_pub_in_binary = "warn"

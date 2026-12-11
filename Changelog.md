@@ -16,22 +16,84 @@ Released yyyy-mm-dd.
 
 ## Unreleased version
 
-Released yyyy-mm-dd.
+### Bug fixes
 
-### Breaking changes
+- Support ECDSAP256SHA256 with real KMIP servers. ([#986] by @ximon18)
+
+### Other changes
+
+- Improved KMIP server compatibility. ([#1054] by @ximon18)
+
+[986]: https://github.com/NLnetLabs/cascade/pull/986
+[#1054]: https://github.com/NLnetLabs/cascade/pull/1054
+
+
+## 0.1.0-beta8 'We have stickers'
+
+Released 2026-11-06.
+
 ### New
 
 - The `cascade zone edit` command can be used to change the source and policy
-  of zones ([#906] by @tertsdiepraam and @bal-e).
+  of zones. ([#906] by @tertsdiepraam and @bal-e)
+
+- Introduce an "attic" and move key manager files there when a zone is removed.
+  ([#1011] by @Philip-NLnetLabs)
+
+- Support signing with RSASHA512 and ECDSAP384SHA384 over KMIP. ([#993] by
+  @ximon18)
+
+- Support signing with ED25519 and ED448 over KMIP with `cascade-hsm-bridge`.
+  ([#993] by @ximon18)
+
+- Implement `cascade zone set-last-signed`, helpful for controlling serial
+  numbers generated in the `counter` and `date-counter` policies. ([#1019] by
+  @Philip-NLnetLabs)
+
+- Support mTLS authentication for KMIP servers. ([#993] by @ximon18)
 
 ### Bug fixes
+
+- Only include the DNSKEY RTYPE in the apex NSEC record if the RRset is present.
+  ([#998] by @Philip-NLnetLabs)
+
+- Limit zone history to the latest 1024 items to avoid excessive growth.
+  ([#1014] by @bal-e)
+
+- Use more secure file permissions. ([#1018] by @bal-e)
+
+- Verify consistency of RRset TTLs while loading zones, thereby preventing a
+  crash during signing. ([#1012] by @bal-e)
+
 ### Other changes
+
+- Use Poetry for managing Sphinx for documentation. ([#1010] by @bal-e)
+
 ### Documentation improvements
-### Known issues
+
+- Cascade logo in the docs. ([#1008] by @AlexanderBand)
+- Apply the NLnet Labs documentation theme to Cascade. ([#1020] by
+  @AlexanderBand)
+- Improve HSM documentation by adding instructions for pure KMIP and expanding
+  the instructions for generic PKCS#11 tokens. ([#1035] by @thgoebel)
+
 ### Acknowledgements
 
-[#906]: https://github.com/NLnetLabs/cascade/pull/906
+Thanks to @jpmens, @bortzmeyer, and @thgoebel for testing Cascade and providing
+valuable feedback!
 
+[#906]: https://github.com/NLnetLabs/cascade/pull/906
+[#993]: https://github.com/NLnetLabs/cascade/pull/993
+[#998]: https://github.com/NLnetLabs/cascade/pull/998
+[#1008]: https://github.com/NLnetLabs/cascade/pull/1008
+[#1010]: https://github.com/NLnetLabs/cascade/pull/1010
+[#1011]: https://github.com/NLnetLabs/cascade/pull/1011
+[#1012]: https://github.com/NLnetLabs/cascade/pull/1012
+[#1014]: https://github.com/NLnetLabs/cascade/pull/1014
+[#1018]: https://github.com/NLnetLabs/cascade/pull/1018
+[#1019]: https://github.com/NLnetLabs/cascade/pull/1019
+[#1020]: https://github.com/NLnetLabs/cascade/pull/1020
+[#1035]: https://github.com/NLnetLabs/cascade/pull/1035
 
 ## 0.1.0-beta7 'Gezellig'
 

@@ -47,9 +47,6 @@ mod units;
 mod util;
 mod zone;
 
-#[cfg(test)]
-pub mod tests;
-
 const MAX_SYSTEMD_FD_SOCKETS: usize = 32;
 
 fn main() -> ExitCode {
@@ -213,6 +210,7 @@ fn main() -> ExitCode {
                 config.kmip_credentials_store_path.parent().unwrap(),
                 &*config.policy_dir,
                 &*config.zone_state_dir,
+                &*config.attic_dir,
             ] {
                 if let Err(e) = create_dir_all(dir) {
                     error!("Unable to create directory '{dir}': {e}",);
@@ -376,8 +374,7 @@ fn main() -> ExitCode {
         state.zones.iter().map(|z| z.0.clone()).collect::<Vec<_>>()
     };
     for zone in zones {
-        // TODO: Maybe 'save_state_now()' should take '&Config'?
-        self::zone::save_state_now(&center, &zone);
+        let _ = zone.write_handle(&center).get().save_state_now();
     }
 
     result
@@ -519,10 +516,10 @@ fn check_dnst_version(config: &Config) -> bool {
     };
 
     // Change this string and the match pattern to whatever version we require in the future
-    let required_version = ">=0.2.0";
+    let required_version = ">=0.3.0";
     let res = match (major, minor, patch) {
-        // major = 0; minor >= 2; patch = *
-        (0, 2.., ..) => true,
+        // major = 0; minor >= 3; patch = *
+        (0, 3.., ..) => true,
         _ => false,
     };
 

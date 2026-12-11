@@ -10,10 +10,15 @@
 //! See the [`crate::builder`] module for high-level types that do consider
 //! concurrent access.
 
-use std::{fmt, sync::Arc};
+use std::fmt;
 
-use domain::new::base::RType;
+use domain::new::base::{
+    RType, TTL,
+    name::{NameBuf, RevName, RevNameBuf},
+    utils::dst::UnsizedCopy,
+};
 use rayon::slice::ParallelSliceMut;
+use tracing::debug;
 
 use crate::{
     DiffData, InstanceData, LoadedZoneReader, RegularRecord, SignedZoneReader, SoaRecord, merge,
@@ -99,6 +104,8 @@ impl<'d> LoadedZoneReplacer<'d> {
     pub fn apply(self) -> Result<(), ReplaceError> {
         *self.diff = Some(apply_replacement(self.curr, self.next)?);
 
+        check_ttl_consistency(self.next)?;
+
         Ok(())
     }
 }
@@ -177,7 +184,7 @@ impl<'d> LoadedZonePatcher<'d> {
     /// A copy of the record **must** be removed as a regular record too.
     pub fn remove_soa(&mut self, soa: SoaRecord) -> Result<(), PatchError> {
         if self.immediate.removed_soa.is_some() {
-            return Err(PatchError::Inconsistency);
+            return Err(PatchError::MultipleSoasRemoved);
         }
 
         self.immediate.removed_soa = Some(soa);
@@ -208,6 +215,20 @@ impl<'d> LoadedZonePatcher<'d> {
         Ok(())
     }
 
+    /// Apply a whole patchset at once.
+    pub fn apply_patchset(mut self, diff: Box<DiffData>) -> Result<(), PatchError> {
+        assert!(self.accumulated.is_empty());
+        assert!(self.immediate.is_empty());
+
+        if diff.removed_soa != self.curr.soa {
+            debug!(?diff.removed_soa, ?self.curr.soa, "Removing the wrong SOA record");
+            return Err(PatchError::Inconsistency);
+        }
+
+        self.accumulated = diff;
+        self.apply()
+    }
+
     /// Move to the next patchset.
     ///
     /// The records added and removed (including SOA) since the last call to
@@ -234,6 +255,8 @@ impl<'d> LoadedZonePatcher<'d> {
         }
 
         *self.diff = Some(apply_patches(self.curr, self.next, &mut self.accumulated)?);
+
+        check_ttl_consistency(self.next)?;
 
         Ok(())
     }
@@ -267,7 +290,7 @@ pub struct SignedZoneReplacer<'d> {
     next_loaded: Option<&'d InstanceData>,
 
     /// The diff between the loaded instances, if any.
-    loaded_diff: Option<&'d Arc<DiffData>>,
+    loaded_diff: Option<&'d DiffData>,
 
     /// The current signed instance, if any.
     curr: &'d InstanceData,
@@ -290,7 +313,7 @@ impl<'d> SignedZoneReplacer<'d> {
     pub(crate) const fn new(
         curr_loaded: &'d InstanceData,
         next_loaded: Option<&'d InstanceData>,
-        loaded_diff: Option<&'d Arc<DiffData>>,
+        loaded_diff: Option<&'d DiffData>,
         curr: &'d InstanceData,
         next: &'d mut InstanceData,
         diff: &'d mut Option<Box<DiffData>>,
@@ -334,7 +357,7 @@ impl<'d> SignedZoneReplacer<'d> {
     ///
     /// If [`Self::next_loaded()`] returns [`Some`], this method returns the
     /// difference from [`Self::curr_loaded()`] to it.
-    pub const fn loaded_diff(&self) -> Option<&'d Arc<DiffData>> {
+    pub const fn loaded_diff(&self) -> Option<&'d DiffData> {
         self.loaded_diff
     }
 
@@ -414,7 +437,7 @@ pub struct SignedZonePatcher<'d> {
     next_loaded: Option<&'d InstanceData>,
 
     /// The diff between the loaded instances, if any.
-    loaded_diff: Option<&'d Arc<DiffData>>,
+    loaded_diff: Option<&'d DiffData>,
 
     /// The authoritative instance.
     curr: &'d InstanceData,
@@ -444,7 +467,7 @@ impl<'d> SignedZonePatcher<'d> {
     pub(crate) fn new(
         curr_loaded: &'d InstanceData,
         next_loaded: Option<&'d InstanceData>,
-        loaded_diff: Option<&'d Arc<DiffData>>,
+        loaded_diff: Option<&'d DiffData>,
         curr: &'d InstanceData,
         next: &'d mut InstanceData,
         diff: &'d mut Option<Box<DiffData>>,
@@ -491,7 +514,7 @@ impl<'d> SignedZonePatcher<'d> {
     ///
     /// If [`Self::next_loaded()`] returns [`Some`], this method returns the
     /// difference from [`Self::curr_loaded()`] to it.
-    pub const fn loaded_diff(&self) -> Option<&'d Arc<DiffData>> {
+    pub const fn loaded_diff(&self) -> Option<&'d DiffData> {
         self.loaded_diff
     }
 
@@ -551,7 +574,7 @@ impl<'d> SignedZonePatcher<'d> {
     /// A copy of the record **must** be removed as a regular record too.
     pub fn remove_soa(&mut self, soa: SoaRecord) -> Result<(), PatchError> {
         if self.immediate.removed_soa.is_some() {
-            return Err(PatchError::Inconsistency);
+            return Err(PatchError::MultipleSoasRemoved);
         }
 
         self.immediate.removed_soa = Some(soa);
@@ -580,6 +603,15 @@ impl<'d> SignedZonePatcher<'d> {
     pub fn add(&mut self, record: RegularRecord) -> Result<(), PatchError> {
         self.immediate.added_records.push(record);
         Ok(())
+    }
+
+    /// Apply a whole patchset at once.
+    pub fn apply_patchset(mut self, diff: Box<DiffData>) -> Result<(), PatchError> {
+        assert!(self.accumulated.is_empty());
+        assert!(self.immediate.is_empty());
+
+        self.accumulated = diff;
+        self.apply()
     }
 
     /// Move to the next patchset.
@@ -631,6 +663,31 @@ impl Drop for SignedZonePatcher<'_> {
 //
 // The following helpers reduce code duplication right now, but will need to be
 // split once the loaded and signed instances use independent representations.
+
+/// Verify the consistency of RRset TTLs.
+fn check_ttl_consistency(instance: &InstanceData) -> Result<(), InconsistentTtlsError> {
+    /// Record types for which RRsets may contain varying TTLs.
+    const VARYING_TTL_RTYPES: &[RType] = &[RType::RRSIG];
+
+    let mut ttls: foldhash::HashMap<(Box<RevName>, RType), TTL> = Default::default();
+
+    for record in &instance.records {
+        if !VARYING_TTL_RTYPES.contains(&record.rtype)
+            && let &mut prior = ttls
+                .entry((record.rname.clone(), record.rtype))
+                .or_insert(record.ttl)
+            && prior != record.ttl
+        {
+            return Err(InconsistentTtlsError {
+                owner: record.rname.clone(),
+                rtype: record.rtype,
+                ttls: [prior, record.ttl],
+            });
+        }
+    }
+
+    Ok(())
+}
 
 /// Implementation of `{Loaded,Signed}ZoneReplacer::apply()`.
 fn apply_replacement(
@@ -699,7 +756,9 @@ fn next_patchset(
         // There was no previous patchset; accumulate the current one.
 
         // Verify that this initial SOA removal is consistent.
-        if removed_soa != *curr.soa.as_ref().unwrap() {
+        let previous_soa = curr.soa.as_ref().unwrap();
+        if removed_soa != *previous_soa {
+            debug!(?removed_soa, ?previous_soa, "Wrong SOA removed");
             return Err(PatchError::Inconsistency);
         }
 
@@ -716,7 +775,9 @@ fn next_patchset(
     }
 
     // Accumulate the SOA record changes.
-    if removed_soa != *accumulated.added_soa.as_ref().unwrap() {
+    let previous_soa = accumulated.added_soa.as_ref().unwrap();
+    if removed_soa != *previous_soa {
+        debug!(?removed_soa, ?previous_soa, "Wrong SOA removed");
         return Err(PatchError::Inconsistency);
     }
     accumulated.added_soa = Some(added_soa);
@@ -734,7 +795,8 @@ fn next_patchset(
             [None, None, None, None] => unreachable!(),
 
             // A single diff cannot remove and add the same record.
-            [Some(_), Some(_), _, _] | [_, _, Some(_), Some(_)] => {
+            [Some(r), Some(_), _, _] | [_, _, Some(r), Some(_)] => {
+                debug!(?r, "Same record removed then added");
                 return Err(PatchError::Inconsistency);
             }
 
@@ -747,7 +809,12 @@ fn next_patchset(
             }
 
             // The same record cannot be added or removed twice.
-            [None, Some(_), None, Some(_)] | [Some(_), None, Some(_), None] => {
+            [None, Some(r), None, Some(_)] => {
+                debug!(?r, "Same record added twice");
+                return Err(PatchError::Inconsistency);
+            }
+            [Some(r), None, Some(_), None] => {
+                debug!(?r, "Same record removed twice");
                 return Err(PatchError::Inconsistency);
             }
 
@@ -785,10 +852,18 @@ fn apply_patches(
             [None, None, None] => unreachable!(),
 
             // Cannot remove and add a record.
-            [_, Some(_), Some(_)] => return Err(PatchError::Inconsistency),
+            [_, Some(r), Some(_)] => {
+                debug!(?r, "Diff removes and adds the same record");
+                return Err(PatchError::Inconsistency);
+            }
 
             // Cannot remove a nonexistent record or add an existing one.
-            [None, Some(_), _] | [Some(_), _, Some(_)] => {
+            [None, Some(r), _] => {
+                debug!(?r, "Removing a nonexistent record");
+                return Err(PatchError::Inconsistency);
+            }
+            [Some(r), _, Some(_)] => {
+                debug!(?r, "Adding an existing record");
                 return Err(PatchError::Inconsistency);
             }
 
@@ -818,16 +893,33 @@ pub enum ReplaceError {
 
     /// The built instance contains multiple SOA records.
     MultipleSoas,
+
+    /// An RRset had inconsistent TTLs.
+    InconsistentTtls(InconsistentTtlsError),
 }
 
-impl std::error::Error for ReplaceError {}
+impl std::error::Error for ReplaceError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::InconsistentTtls(error) => Some(error),
+            _ => None,
+        }
+    }
+}
 
 impl fmt::Display for ReplaceError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            ReplaceError::MissingSoa => f.write_str("a SOA record was not provided"),
-            ReplaceError::MultipleSoas => f.write_str("multiple SOA records were provided"),
+            Self::MissingSoa => f.write_str("a SOA record was not provided"),
+            Self::MultipleSoas => f.write_str("multiple SOA records were provided"),
+            Self::InconsistentTtls(error) => write!(f, "an RRset has inconsistent TTLs: {error}"),
         }
+    }
+}
+
+impl From<InconsistentTtlsError> for ReplaceError {
+    fn from(error: InconsistentTtlsError) -> Self {
+        Self::InconsistentTtls(error)
     }
 }
 
@@ -845,19 +937,66 @@ pub enum PatchError {
     /// A patchset contained multiple SOA record additions.
     MultipleSoasAdded,
 
+    /// A patchset contained multiple SOA record removals.
+    MultipleSoasRemoved,
+
     /// An inconsistency was detected.
     Inconsistency,
+
+    /// An RRset had inconsistent TTLs.
+    InconsistentTtls(InconsistentTtlsError),
 }
 
-impl std::error::Error for PatchError {}
+impl std::error::Error for PatchError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::InconsistentTtls(error) => Some(error),
+            _ => None,
+        }
+    }
+}
 
 impl fmt::Display for PatchError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            PatchError::Empty => f.write_str("no patchsets were provided"),
-            PatchError::MissingSoaChange => f.write_str("a patchset did not change the SOA record"),
-            PatchError::MultipleSoasAdded => f.write_str("a patchset added multiple SOA records"),
-            PatchError::Inconsistency => f.write_str("a patchset could not be applied"),
+            Self::Empty => f.write_str("no patchsets were provided"),
+            Self::MissingSoaChange => f.write_str("a patchset did not change the SOA record"),
+            Self::MultipleSoasAdded => f.write_str("a patchset added multiple SOA records"),
+            Self::MultipleSoasRemoved => f.write_str("a patchset removed multiple SOA records"),
+            Self::Inconsistency => f.write_str("a patchset could not be applied"),
+            Self::InconsistentTtls(error) => write!(f, "an RRset has inconsistent TTLs: {error}"),
         }
+    }
+}
+
+impl From<InconsistentTtlsError> for PatchError {
+    fn from(error: InconsistentTtlsError) -> Self {
+        Self::InconsistentTtls(error)
+    }
+}
+
+//----------- InconsistentTtlsError --------------------------------------------
+
+/// An RRset contains inconsistent TTLs.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct InconsistentTtlsError {
+    /// The owner name.
+    pub owner: Box<RevName>,
+
+    /// The record type.
+    pub rtype: RType,
+
+    /// The observed TTLs.
+    pub ttls: [TTL; 2],
+}
+
+impl std::error::Error for InconsistentTtlsError {}
+
+impl fmt::Display for InconsistentTtlsError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let Self { owner, rtype, ttls } = self;
+        let owner = NameBuf::from((**owner).unsized_copy_into::<RevNameBuf>());
+        let [a, b] = ttls.map(|ttl| ttl.value.get());
+        write!(f, "{rtype} records under {owner} had TTLs {a} and {b}")
     }
 }
