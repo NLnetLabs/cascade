@@ -311,13 +311,25 @@ pub fn sign_zone(
     // cross these boundaries; e.g. a zone cut (an `NS` record) in one top-level
     // name does not affect any other.
 
+    // Testing.
+    //
+    // Set the chunk size to 1 for testing. There are two things that need
+    // testing. The first is that RRsets with more than one record are signed
+    // as a whole and not split across separate chunks. The second is that
+    // records that are obscured by a delegation stay with the delegation to
+    // make sure they don't get signed accidentally.
+    //
+    // The tests in the test module, which are based on the the incremental
+    // signing tests but now applied to the full zone signer have enough
+    // of these features to test the parallel signing code.
+
     // Split the records into segments.
     let segments = rayon::iter::split(0..unsigned_records.len(), |range| {
         // Stop splitting if the chunk is too small.
         //
         // Reduce the chunk size for tests so that small zones exercise the
         // splitting code.
-        const MIN_CHUNK_SIZE: usize = if cfg!(test) { 4 } else { 1024 };
+        const MIN_CHUNK_SIZE: usize = if cfg!(test) { 1 } else { 1024 };
         if range.len() < MIN_CHUNK_SIZE {
             return (range, None);
         }
