@@ -28,7 +28,7 @@ level margin: \\n[rst2man-indent\\n[rst2man-indent-level]]
 .\" new: \\n[rst2man-indent\\n[rst2man-indent-level]]
 .in \\n[rst2man-indent\\n[rst2man-indent-level]]u
 ..
-.TH "CASCADE-KEYSET" "1" "Jan 01, 2026" "0.1.0-beta9-dev" "Cascade"
+.TH "CASCADE-KEYSET" "1" "Jan 01, 2026" "0.1.0-beta9" "Cascade"
 .SH NAME
 cascade-keyset \- Execute manual key roll or key removal commands
 .SH SYNOPSIS
@@ -40,7 +40,7 @@ cascade-keyset \- Execute manual key roll or key removal commands
 \fBcascade\fP \fB[GLOBAL OPTIONS]\fP keyset \fB<ZONE>\fP \fBget\fP \fB[RR]\fP
 .SH DESCRIPTION
 .sp
-Execute manual key roll or key removal commands.
+Execute manual key roll \%<#\:term-Key-rollover> or key removal commands.
 .SH GLOBAL OPTIONS
 .sp
 See Cascade CLI \%<> for information about global options supported by every CLI
@@ -49,17 +49,17 @@ command.
 .INDENT 0.0
 .TP
 .B ksk
-Command for KSK rolls.
+Command for KSK \%<#\:term-Key-signing-key-KSK> rolls.
 .UNINDENT
 .INDENT 0.0
 .TP
 .B zsk
-Command for ZSK rolls.
+Command for ZSK \%<#\:term-Zone-signing-key-ZSK> rolls.
 .UNINDENT
 .INDENT 0.0
 .TP
 .B csk
-Command for CSK rolls.
+Command for CSK \%<#\:term-Combined-signing-key-CSK> rolls.
 .UNINDENT
 .INDENT 0.0
 .TP
@@ -74,7 +74,8 @@ Remove a key from the key set.
 .INDENT 0.0
 .TP
 .B get
-Get the key or keys for a zone as DS, DNSKEY, or CDS RRsets.
+Get the key or keys for a zone \%<#\:term-Zone> as DS \%<#\:term-DS>, DNSKEY \%<#\:term-DNSKEY>, or CDS \%<#\:term-CDS>
+RRsets \%<#\:term-Resource-Record-Set-RRset>\&.
 .UNINDENT
 .SH KEY ROLL COMMANDS FOR KSK|ZSK|CSK|ALGORITHM
 .INDENT 0.0
@@ -85,7 +86,7 @@ Start a key roll.
 .INDENT 0.0
 .TP
 .B before\-ttl <TTL>
-Inform keyset of the maximum of the TTLs of the RRsets that are about the
+Inform keyset of the maximum of the TTLs \%<#\:term-TTL> of the RRsets that are about the
 get changed.
 .UNINDENT
 .INDENT 0.0
@@ -140,7 +141,7 @@ Added in version 0.1.0\-beta1.
 .B [RR]
 The RRset to print. \fBds\fP, \fBdnskey\fP, or \fBcds\fP\&.
 .sp
-The CDS RRset includes the CDNSKEY RRset and signatures.
+The CDS RRset includes the CDNSKEY \%<#\:term-CDNSKEY> RRset and signatures.
 .sp
 \fBNote:\fP
 .INDENT 7.0

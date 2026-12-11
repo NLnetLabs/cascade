@@ -28,7 +28,7 @@ level margin: \\n[rst2man-indent\\n[rst2man-indent-level]]
 .\" new: \\n[rst2man-indent\\n[rst2man-indent-level]]
 .in \\n[rst2man-indent\\n[rst2man-indent-level]]u
 ..
-.TH "CASCADED-CONFIG.TOML" "5" "Jan 01, 2026" "0.1.0-beta9-dev" "Cascade"
+.TH "CASCADED-CONFIG.TOML" "5" "Jan 01, 2026" "0.1.0-beta9" "Cascade"
 .SH NAME
 cascaded-config.toml \- Cascade configuration file
 .sp
@@ -112,7 +112,7 @@ event of filesystem corruption.
 .INDENT 0.0
 .TP
 .B policy\-dir = \(dq/etc/cascade/policies\(dq
-The directory storing zone policies.
+The directory storing zone \%<#\:term-Zone> policies.
 .sp
 Zone policies are user\-managed files configuring groups of zones.  You can
 modify them as you like, then ask Cascade to reload them with \fBcascade
@@ -130,7 +130,7 @@ restored in the event of filesystem corruption.
 .INDENT 0.0
 .TP
 .B tsig\-store\-path = \(dq/var/lib/cascade/tsig\-keys.db\(dq
-The file storing TSIG key secrets.
+The file storing TSIG \%<#\:term-TSIG> key secrets.
 .sp
 This is an internal state file containing sensitive cryptographic material.
 It should not be modified manually, but it can be backed up and restored in
@@ -375,7 +375,7 @@ The \fB[signer.review]\fP section.
 .INDENT 0.0
 .TP
 .B servers = [\(dq127.0.0.1:4541\(dq, \(dq[::1]:4541\(dq]
-Where to serve signed zones for review.
+Where to serve signed zones \%<#\:term-Signed-zone> for review.
 .sp
 A DNS server will be bound to these addresses, and will serve the contents
 of all signed (but not necessarily published) zones.  This can be used to

@@ -28,7 +28,7 @@ level margin: \\n[rst2man-indent\\n[rst2man-indent-level]]
 .\" new: \\n[rst2man-indent\\n[rst2man-indent-level]]
 .in \\n[rst2man-indent\\n[rst2man-indent-level]]u
 ..
-.TH "CASCADED-POLICY.TOML" "5" "Jan 01, 2026" "0.1.0-beta9-dev" "Cascade"
+.TH "CASCADED-POLICY.TOML" "5" "Jan 01, 2026" "0.1.0-beta9" "Cascade"
 .SH NAME
 cascaded-policy.toml \- Cascade policy file format
 .sp
@@ -154,7 +154,7 @@ The \fB[loader]\fP section.
 .sp
 The \fB[loader.review]\fP section.
 .sp
-Review offers an opportunity to perform external checks on the zone contents
+Review offers an opportunity to perform external checks on the zone \%<#\:term-Zone> contents
 loaded by Cascade.
 .INDENT 0.0
 .TP
@@ -191,7 +191,7 @@ It will receive the following information via environment variables:
 .IP \(bu 2
 \fBCASCADE_ZONE\fP: The name of the zone, formatted without a trailing dot.
 .IP \(bu 2
-\fBCASCADE_SERIAL\fP: The serial number of the zone (decimal integer).
+\fBCASCADE_SERIAL\fP: The serial number \%<#\:term-Serial-number> of the zone (decimal integer).
 .IP \(bu 2
 \fBCASCADE_SERVER\fP: The combined address and port where Cascade is serving
 the zone for review, formatted as \fB<ip\-addr>:<port>\fP\&.
@@ -249,12 +249,13 @@ If a key has been used for longer than this time, it is considered expired,
 and (if enabled) it will automatically be rolled over to a new key.  Even if
 automatic rollovers are not enabled, the key will be reported as expired.
 This is a soft condition \-\- DNSSEC does not have a concept of key expiry,
-and it will not break DNSSEC validation, but it is usually important to the
+and it will not break DNSSEC validation \%<#\:term-Validation>, but it is usually important to the
 security of the zone.
 .sp
-Independent validity times are set for KSKs, ZSKs, and CSKs.  An integer
-value will be interpreted as seconds, \fB\(dqforever\(dq\fP means keys never expire,
-and a time string such as \fB\(dq365d\(dq\fP will be interpreted as 365 days.
+Independent validity times are set for KSKs \%<#\:term-Key-signing-key-KSK>,
+ZSKs \%<#\:term-Zone-signing-key-ZSK>, and CSKs \%<#\:term-Combined-signing-key-CSK>\&.
+An integer value will be interpreted as seconds, \fB\(dqforever\(dq\fP means keys never
+expire, and a time string such as \fB\(dq365d\(dq\fP will be interpreted as 365 days.
 Supported suffixes include \fBs\fP, \fBm\fP, \fBh\fP, \fBd\fP and \fBw\fP\&.
 .UNINDENT
 .INDENT 0.0
@@ -272,7 +273,7 @@ Supported suffixes include \fBs\fP, \fBm\fP, \fBh\fP, \fBd\fP and \fBw\fP\&.
 .INDENT 0.0
 .TP
 .B algorithm.auto\-start = true
-Whether to automatically start key rollovers.
+Whether to automatically start key rollovers \%<#\:term-Key-rollover>\&.
 .sp
 If this is enabled, Cascade will automatically start rolling over keys when
 they expire (as per \fBvalidity\fP).  When using this setting, \fBvalidity\fP must
@@ -300,13 +301,13 @@ are generated, and when rollovers happen.
 Whether to automatically check for record propagation.
 .sp
 If this is enabled, Cascade will automatically contact public DNS servers to
-detect when new records (e.g. DNSKEY) are visible globally.  It is necessary
+detect when new records (e.g. DNSKEY \%<#\:term-DNSKEY>) are visible globally.  It is necessary
 to wait until some records are visible globally to progress key rollovers.  If
 this is disabled, the user will have to inform Cascade when these conditions
 are reached manually.
 .sp
 For this setting to work, Cascade must have network access to the zone\(aqs
-public nameservers and the parent zone\(aqs public nameservers.
+public nameservers and the parent zone \%<#\:term-Parent-Zone>\(aqs public nameservers.
 .UNINDENT
 .INDENT 0.0
 .TP
@@ -327,7 +328,7 @@ Whether to automatically wait for cache expiry.
 .sp
 If this is enabled, Cascade will automatically progress through key rollover
 steps that need to wait for downstream users\(aq DNS caches to expire.  It will
-estimate the right amount of time to wait based on record TTLs.
+estimate the right amount of time to wait based on record TTLs \%<#\:term-TTL>\&.
 .UNINDENT
 .INDENT 0.0
 .TP
@@ -357,7 +358,7 @@ public nameservers and the parent zone\(aqs public nameservers.
 .INDENT 0.0
 .TP
 .B ds\-algorithm = \(dqSHA\-256\(dq
-The hash algorithm used by the parent zones\(aq DS records.
+The hash algorithm used by the parent zones\(aq DS \%<#\:term-DS> records.
 .sp
 Supported options:
 .INDENT 7.0
@@ -372,8 +373,8 @@ Supported options:
 .B auto\-remove = true
 Whether to automatically remove expired keys.
 .sp
-If this option is set, expired keys will be removed automatically (by
-deleting the files for on\-disk keys or removing it from the HSM).
+If this option is set, expired keys will be removed automatically (by deleting the
+files for on\-disk keys or removing it from the HSM \%<#\:term-Hardware-security-module-HSM>).
 .UNINDENT
 .INDENT 0.0
 .TP
@@ -387,7 +388,7 @@ or \(dqw\(dq).
 .INDENT 0.0
 .TP
 .B publication\-nameservers = []
-The set of nameservers to use when checking for RRSIG propagation during a
+The set of nameservers to use when checking for RRSIG \%<#\:term-RRSIG> propagation during a
 key roll.
 .sp
 Each nameserver must be specified as a string in the form:
@@ -397,18 +398,18 @@ Each nameserver must be specified as a string in the form:
 .UNINDENT
 .UNINDENT
 .sp
-If a TSIG key name is specified, a key by that name must exist in the
+If a TSIG \%<#\:term-TSIG> key name is specified, a key by that name must exist in the
 Cascade TSIG key store and will be used to authenticate communication with
 the nameserver.
 .sp
-If no nameservers are specified, the nameserver specified by the SOA MNAME
+If no nameservers are specified, the nameserver specified by the SOA \%<#\:term-SOA> MNAME
 field will be checked.
 .UNINDENT
 .SS The management of DNS records by the key manager.
 .sp
 The \fB[key\-manager.records]\fP section.
 .sp
-The key manager generates and signs several records (DNSKEY and CDS).  This
+The key manager generates and signs several records (DNSKEY and CDS \%<#\:term-CDS>).  This
 section controls its behaviour towards them.
 .INDENT 0.0
 .TP
@@ -422,7 +423,7 @@ The TTL for the generated records.
 .INDENT 0.0
 .TP
 .B cds.signature\-inception\-offset = \(dq1d\(dq
-The offset for generated signature inceptions.
+The offset for generated signature inceptions \%<#\:term-Signature-inception>\&.
 .sp
 Record signatures have a fixed inception time, from when they are considered
 valid.  An imprecise computer clock could cause signatures to be considered
@@ -549,12 +550,12 @@ zone) are signed by the key manager, rather than the zone signer; see the
 .INDENT 0.0
 .TP
 .B serial\-policy = \(dqdate\-counter\(dq
-How SOA serial numbers are generated for signed zones.
+How SOA serial numbers are generated for signed zones \%<#\:term-Signed-zone>\&.
 .sp
 Supported options:
 .INDENT 7.0
 .IP \(bu 2
-\fBkeep\fP: use the same serial number as the unsigned zone.
+\fBkeep\fP: use the same serial number as the unsigned zone \%<#\:term-Unsigned-zone>\&.
 .IP \(bu 2
 \fBcounter\fP: increment the serial number every time.
 .IP \(bu 2
@@ -650,9 +651,9 @@ The type of denial\-of\-existence records to generate.
 Supported options:
 .INDENT 7.0
 .IP \(bu 2
-\fBnsec\fP: Use NSEC records (\fBRFC 4034\fP \%<https://\:datatracker\:.ietf\:.org/\:doc/\:html/\:rfc4034\:.html>).
+\fBnsec\fP: Use NSEC \%<#\:term-NSEC> records (\fBRFC 4034\fP \%<https://\:datatracker\:.ietf\:.org/\:doc/\:html/\:rfc4034\:.html>).
 .IP \(bu 2
-\fBnsec3\fP: Use NSEC3 records (\fBRFC 5155\fP \%<https://\:datatracker\:.ietf\:.org/\:doc/\:html/\:rfc5155\:.html>).
+\fBnsec3\fP: Use NSEC3 \%<#\:term-NSEC3> records (\fBRFC 5155\fP \%<https://\:datatracker\:.ietf\:.org/\:doc/\:html/\:rfc5155\:.html>).
 .UNINDENT
 .UNINDENT
 .INDENT 0.0
@@ -660,9 +661,9 @@ Supported options:
 .B opt\-out = false
 (Only set when using NSEC3)
 .sp
-Whether to skip NSEC3 records for unsigned delegations.
+Whether to skip NSEC3 records for unsigned delegations \%<#\:term-Delegation>\&.
 .sp
-This enables the NSEC3 Opt\-Out flag, and skips delegations to unsigned zones
+This enables the NSEC3 Opt\-Out \%<#\:term-Opt-out> flag, and skips delegations to unsigned zones
 when generating NSEC3 records.  This affects the security of the zone, so be
 careful if you wish to enable it.
 .UNINDENT
@@ -716,7 +717,7 @@ The \fB[server.outbound]\fP section.
 .INDENT 0.0
 .TP
 .B send\-notify\-to = []
-The set of nameservers to which NOTIFY messages should be sent.
+The set of nameservers to which NOTIFY \%<#\:term-NOTIFY> messages should be sent.
 .sp
 If no nameservers are specified, no NOTIFY messages will be sent.
 .sp
@@ -731,7 +732,7 @@ the nameserver.
 .INDENT 0.0
 .TP
 .B provide\-xfr\-to = []
-The set of nameservers to provide zone transfers to.
+The set of nameservers to provide zone transfers \%<#\:term-Zone-transfer> to.
 .sp
 If no nameservers are specified, zone transfers will be provided to any
 nameserver.
@@ -745,7 +746,7 @@ Each nameserver must be specified as a string in the form:
 .B max\-diffs = 5
 The maximum number of \(dqsequences of differential information\(dq (diffs) that
 the server may store per zone in order to respond to RFC 1995 Incremental
-Zone Transfer (IXFR) requests.
+Zone Transfer (IXFR \%<#\:term-IXFR>) requests.
 .sp
 A diff is created when changes to the input zone are received and when
 re\-signing alters the signed records generated when signing last occurred.
@@ -788,7 +789,7 @@ max\-diffs to control that.
 .sp
 The default is 20%. If set to 0, or a value low enough such that the set of
 diffs for a zone always exceed the limit, then no diffs will be stored in
-memory and IXFR requests will be responded to with an AXFR instead.
+memory and IXFR requests will be responded to with an AXFR \%<#\:term-AXFR> instead.
 .sp
 \fBNote:\fP
 .INDENT 7.0
