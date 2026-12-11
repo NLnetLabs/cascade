@@ -10,7 +10,7 @@ use std::{
 
 use bytes::Bytes;
 use domain::{
-    base::{CanonicalOrd, Record, Serial, name::FlattenInto},
+    base::{CanonicalOrd, Record, RelativeName, Serial, name::FlattenInto},
     dnssec::sign::{
         denial::{
             config::DenialConfig,
@@ -31,14 +31,13 @@ use domain::{
         signatures::rrsigs::sign_sorted_zone_records,
     },
     new::base::SoaSerial as NewBaseSerial,
-    rdata::ZoneRecordData,
 };
 use domain_kmip::dep::kmip_protocol::net::sync_pool::ConnPool;
 use rayon::{
     iter::{IntoParallelIterator, IntoParallelRefIterator, ParallelExtend, ParallelIterator},
     slice::ParallelSliceMut,
 };
-use tracing::{debug, info};
+use tracing::{debug, info, trace};
 
 use crate::{
     hsm::HsmStore,
@@ -64,7 +63,7 @@ pub fn sign_zone(
     keyset_state: KeySetState,
     status: Arc<RwLock<SigningStatusPerZone>>,
 ) -> Result<(), SignerError> {
-    info!("[ZS]: Starting signing operation for zone '{zone_name}'");
+    info!("Starting signing operation for zone '{zone_name}'");
     let start = Instant::now();
 
     let previous_serial = local_state.previous_serial;
@@ -96,7 +95,7 @@ pub fn sign_zone(
     new_records.push(new_soa.clone().into());
 
     info!(
-        "[ZS]: Serials for zone '{zone_name}': last signed={previous_serial:?}, current={loaded_serial}, serial policy={}, new={serial}",
+        "Serials for zone '{zone_name}': last signed={previous_serial:?}, current={loaded_serial}, serial policy={}, new={serial}",
         policy.signer.serial_policy
     );
 
@@ -122,7 +121,7 @@ pub fn sign_zone(
     // Convert zone records into a form we can sign.
     //
     status.write().unwrap().current_action = "Collecting records to sign".to_string();
-    debug!("[ZS]: Collecting records to sign for zone '{zone_name}'.");
+    debug!("Collecting records to sign for zone '{zone_name}'.");
     let walk_start = Instant::now();
     let mut records = loaded
         .unsigned_records()
@@ -192,7 +191,7 @@ pub fn sign_zone(
     //
     // Sort them into DNSSEC order ready for NSEC(3) generation.
     //
-    debug!("[ZS]: Sorting collected records for zone '{zone_name}'.");
+    debug!("Sorting collected records for zone '{zone_name}'.");
     status.write().unwrap().current_action = "Sorting records".to_string();
     let sort_start = Instant::now();
     // Note: This may briefly use lots of CPU and many CPU cores.
@@ -211,7 +210,7 @@ pub fn sign_zone(
     //
     // Generate NSEC(3) RRs.
     //
-    debug!("[ZS]: Generating denial records for zone '{zone_name}'.");
+    debug!("Generating denial records for zone '{zone_name}'.");
     status.write().unwrap().current_action = "Generating denial records".to_string();
     let denial_start = Instant::now();
     match &signing_config.denial {
@@ -279,7 +278,7 @@ pub fn sign_zone(
     // async task which receives generated RRSIGs via a Tokio
     // mpsc::channel and accumulates them into the signed zone.
     //
-    debug!("[ZS]: Generating RRSIG records.");
+    debug!("Generating RRSIG records.");
     status.write().unwrap().current_action = "Generating signature records".to_string();
 
     // TODO: Configure Rayon's thread pool to set the number of threads. By
@@ -300,71 +299,125 @@ pub fn sign_zone(
     // needs a slice of references, so we need to build that here.
     let keys = signing_keys.list.iter().collect::<Vec<_>>();
 
-    // TODO: This generation code is incorrect; 'sign_sorted_zone_records'
-    // looks for zone cuts, but zone cuts may need to be detected _across_
-    // the segments we split the records into. Zone cut detection needs to
-    // be re-implemented here with parallel execution in mind. This also
-    // applies to NSEC(3) generation, but it is currently single-threaded.
+    // Sign the records in parallel.
+    //
+    // Records are split at top-level labels within the zone (e.g. between
+    // `foo.example.org` and `bar.example.org` in the `example.org` zone); for
+    // TLDs, which are by far the largest zones, this will result in many small
+    // chunks which can be signed in parallel. Signing considerations do not
+    // cross these boundaries; e.g. a zone cut (an `NS` record) in one top-level
+    // name does not affect any other.
 
-    // Disable parallel signing for now. This may also split RRsets.
-    let signatures = if false {
-        // Split the records into segments.
-        let segments = rayon::iter::split(0..unsigned_records.len(), |range| {
-            // Always sign at least 1024 records at a time.
-            if range.len() < 1024 {
-                return (range, None);
-            }
+    // Testing.
+    //
+    // Set the chunk size to 1 for testing. There are two things that need
+    // testing. The first is that RRsets with more than one record are signed
+    // as a whole and not split across separate chunks. The second is that
+    // records that are obscured by a delegation stay with the delegation to
+    // make sure they don't get signed accidentally.
+    //
+    // The tests in the test module, which are based on the the incremental
+    // signing tests but now applied to the full zone signer have enough
+    // of these features to test the parallel signing code.
 
-            let midpoint = range.start + range.len() / 2;
-            let left = range.start..midpoint;
-            let right = midpoint..range.end;
-            (left, Some(right))
-        });
+    // Split the records into segments.
+    let segments = rayon::iter::split(0..unsigned_records.len(), |range| {
+        // Stop splitting if the chunk is too small.
+        //
+        // Reduce the chunk size for tests so that small zones exercise the
+        // splitting code.
+        const MIN_CHUNK_SIZE: usize = if cfg!(test) { 1 } else { 1024 };
+        if range.len() < MIN_CHUNK_SIZE {
+            return (range, None);
+        }
 
-        // Generate signatures from each segment.
-        let signatures = segments.map(|range| {
-            sign_sorted_zone_records(
-                zone_name,
-                RecordsIter::new_from_owned(&unsigned_records[range]),
-                &keys,
-                &rrsig_cfg,
-            )
-        });
-
-        // Convert the signatures into new-base types and collect them together.
-        // If errors occur, one error is arbitrarily chosen and returned.
-        signatures
-            .try_fold(Vec::new, |mut a, b| {
-                a.extend(b?.into_iter().map(|r| OldRecord::from_record(r).into()));
-                Ok::<_, SigningError>(a)
+        // Find a top-level label boundary close to the midpoint.
+        //
+        // We could search _around_ the exact midpoint rather than right after
+        // it, but there's no significant advantage to this. Most top-level
+        // labels (in big zones) will have few records.
+        let midpoint = range.start + range.len() / 2;
+        let mut prev_top_level_label = None;
+        let midpoint = unsigned_records[midpoint..range.end]
+            .iter()
+            // Extract the top-level label within the zone. If the record is at
+            // the zone apex, store 'Some(None)'. If the record falls outside
+            // the zone, store 'None'.
+            .map(|r| {
+                // This is mostly complicated due to borrowing issues.
+                r.owner()
+                    .for_slice()
+                    .for_ref()
+                    .strip_suffix(zone_name)
+                    .ok()
+                    .map(|rn| RelativeName::from_slice(rn.into_octets()).unwrap().last())
             })
-            .try_reduce(Vec::new, |mut a, mut b| {
-                a.append(&mut b);
-                Ok(a)
+            // Find the first position where the extracted values differ between
+            // adjacent pairs of records. This will return true if and only if:
+            // 1. The records are both within the zone and differ in their
+            //    top-level labels.
+            // 2. The latter record falls outside the zone. (The former record
+            //    could not have fallen outside the zone, since if it did,
+            //    '.position()' would have terminated already.)
+            // We do not generate signatures for records outside the zone, so we
+            // allow splitting anywhere within them.
+            .position(|top_level_label| {
+                // If this record falls outside the zone, stop immediately.
+                let Some(curr) = top_level_label else {
+                    return true;
+                };
+
+                // Retrieve the previous top-level label, and update it for the
+                // next iteration.
+                let prev = prev_top_level_label.replace(curr);
+
+                // If there was no previous top-level label (i.e. this is the
+                // first iteration), don't split here.
+                let Some(prev) = prev else {
+                    return false;
+                };
+
+                // Allow splitting here if the adjacent top-level labels differ.
+                prev != curr
             })
-            .map_err(|err| SignerError::SigningError(err.to_string()))?
-    } else {
-        let signatures = sign_sorted_zone_records(
+            .map(|pos| midpoint + pos);
+
+        // If we could not find a useful midpoint, give up. This should be
+        // very rare, since `range` will cover many records.
+        let Some(midpoint) = midpoint else {
+            trace!("Could not find a useful midpoint");
+            return (range, None);
+        };
+
+        // Split the records at this midpoint. The record *at* the midpoint
+        // has a different top-level label from the record *before* it.
+        let left = range.start..midpoint;
+        let right = midpoint..range.end;
+        (left, Some(right))
+    });
+
+    // Generate signatures from each segment.
+    let signatures = segments.map(|range| {
+        sign_sorted_zone_records(
             zone_name,
-            RecordsIter::new_from_owned(&unsigned_records),
+            RecordsIter::new_from_owned(&unsigned_records[range]),
             &keys,
             &rrsig_cfg,
         )
+    });
+
+    // Convert the signatures into new-base types and collect them together. If
+    // errors occur, one error is arbitrarily chosen and returned.
+    let signatures: Vec<RegularRecord> = signatures
+        .try_fold(Vec::new, |mut a, b| {
+            a.extend(b?.into_iter().map(|r| OldRecord::from_record(r).into()));
+            Ok::<_, SigningError>(a)
+        })
+        .try_reduce(Vec::new, |mut a, mut b| {
+            a.append(&mut b);
+            Ok(a)
+        })
         .map_err(|err| SignerError::SigningError(err.to_string()))?;
-        let signatures: Vec<RegularRecord> = signatures
-            .into_iter()
-            .map(|s| {
-                let r = Record::new(
-                    s.owner().clone(),
-                    s.class(),
-                    s.ttl(),
-                    ZoneRecordData::Rrsig(s.data().clone()),
-                );
-                r.into()
-            })
-            .collect();
-        signatures
-    };
 
     let total_signatures = signatures.len();
 
