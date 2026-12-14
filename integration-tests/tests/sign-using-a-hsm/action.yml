@@ -88,27 +88,22 @@ runs:
                 then
                     ksk_server="$1"
                     ksk_id="$2"
-                    ksk_algorithm="$3"
                     ksk_flags="$4"
                 else
                     zsk_server="$1"
                     zsk_id="$2"
-                    zsk_algorithm="$3"
                     zsk_flags="$4"
                 fi
             done < /tmp/keys
-        echo "ksk: $ksk_server $ksk_id $ksk_algorithm $ksk_flags"
-        echo "zsk: $zsk_server $zsk_id $zsk_algorithm $zsk_flags"
+        echo "ksk: $ksk_server $ksk_id $ksk_flags"
+        echo "zsk: $zsk_server $zsk_id $zsk_flags"
         # Remove the existing zone
         cascade zone maintenance enable example.test
         cascade zone remove example.test
         # Add the new zone with imported keys
-        # Should use the algorithm for this test instead of what we found
-        # in the URL. Currently Cascade sends the string unchecked to
-        # keyset which only accepts a number.
         cascade zone add \
-            --import-ksk-kmip "$ksk_server" "$ksk_id"_pub "$ksk_id"_priv "$ksk_algorithm" "$ksk_flags" \
-            --import-zsk-kmip "$zsk_server" "$zsk_id"_pub "$zsk_id"_priv "$zsk_algorithm" "$zsk_flags" \
+            --import-ksk-kmip "$ksk_server" "$ksk_id"_pub "$ksk_id"_priv "${{ inputs.algorithm }}" "$ksk_flags" \
+            --import-zsk-kmip "$zsk_server" "$zsk_id"_pub "$zsk_id"_priv "${{ inputs.algorithm }}" "$zsk_flags" \
             --policy with-hsm --source 127.0.0.1:1055 example.test
         # Check that the keys are imported.
         cascade zone status --detailed example.test | grep 'Reference:' |
@@ -127,11 +122,9 @@ runs:
         cascade zone maintenance enable example.test
         cascade zone remove example.test
         # Add the new zone with imported keys
-        # Should use the algorithm for this test instead of what we found
-        # in the URL.
         cascade zone add \
-            --import-ksk-kmip "$ksk_server" "$ksk_id"_pub "$ksk_id"_priv "$ksk_algorithm" "$ksk_flags" \
-            --import-zsk-kmip "$zsk_server" "$zsk_id"_pub "$zsk_id"_priv "$zsk_algorithm" "$zsk_flags" \
+            --import-ksk-kmip "$ksk_server" "$ksk_id"_pub "$ksk_id"_priv "${{ inputs.algorithm }}" "$ksk_flags" \
+            --import-zsk-kmip "$zsk_server" "$zsk_id"_pub "$zsk_id"_priv "${{ inputs.algorithm }}" "$zsk_flags" \
             --policy default --source 127.0.0.1:1055 example.test
         # Check that the keys are imported.
         cascade zone status --detailed example.test | grep 'Reference:' |

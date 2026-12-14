@@ -516,10 +516,10 @@ fn check_dnst_version(config: &Config) -> bool {
     };
 
     // Change this string and the match pattern to whatever version we require in the future
-    let required_version = ">=0.3.0";
+    let required_version = ">=0.3.1";
     let res = match (major, minor, patch) {
-        // major = 0; minor >= 3; patch = *
-        (0, 3.., ..) => true,
+        (0, 3, 1..) => true,
+        (0, 4.., ..) => true,
         _ => false,
     };
 
