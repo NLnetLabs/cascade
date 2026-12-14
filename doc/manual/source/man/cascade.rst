@@ -48,7 +48,7 @@ Commands
 
         :doc:`cascade-health <cascade-health>`\ (1)
 
-          Check the health of Cascade. 
+          Check the health of Cascade.
 
         :doc:`cascade-zone <cascade-zone>`\ (1)
 
@@ -60,15 +60,15 @@ Commands
 
         :doc:`cascade-keyset <cascade-keyset>`\ (1)
 
-          Execute manual :term:`key roll <Key rollover>` or key removal commands.
+          Execute manual key roll or key removal commands.
 
         :doc:`cascade-tsig <cascade-tsig>`\ (1)
 
-          Manage :term:`TSIG` keys.
+          Manage TSIG keys.
 
         :doc:`cascade-hsm <cascade-hsm>`\ (1)
 
-          Manage :term:`HSMs <Hardware security module (HSM)>`.
+          Manage HSMs.
 
         :doc:`cascade-debug <cascade-debug>`\ (1)
 
