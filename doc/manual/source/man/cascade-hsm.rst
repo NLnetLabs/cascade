@@ -4,8 +4,7 @@ cascade hsm
 Synopsis
 --------
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` :term:`hsm <Hardware security module (HSM)>`
-``<COMMAND>``
+:program:`cascade` ``[GLOBAL OPTIONS]`` hsm ``<COMMAND>``
 
 :program:`cascade` ``[GLOBAL OPTIONS]`` hsm :subcmd:`add` ``<SERVER_ID>`` ``<IP_HOST_OR_FQDN>``
 
@@ -154,7 +153,7 @@ Server Certificate Verification:
 
           Use this option when your KMIP server has a certificate for a
           different name than the IP_HOST_OR_FQDN value that you are using
-          so that the server can select the correct certificate to present. 
+          so that the server can select the correct certificate to present.
 
 .. option:: --ca-cert <CA_CERT_PATH>
 
