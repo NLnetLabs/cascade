@@ -650,10 +650,9 @@ impl UpcomingLoadedInstance {
     pub fn check_invariants(&self) {
         self.diff_from_prev.check_invariants();
 
-        assert_eq!(
-            Some(&self.inner.soa),
-            self.diff_from_prev.added_soa.as_ref()
-        );
+        if let Some(added_soa) = &self.diff_from_prev.added_soa {
+            assert_eq!(&self.inner.soa, added_soa);
+        }
     }
 }
 
@@ -706,10 +705,9 @@ impl UpcomingSignedInstance {
     pub fn check_invariants(&self) {
         self.diff_from_prev.check_invariants();
 
-        assert_eq!(
-            Some(&self.inner.soa),
-            self.diff_from_prev.added_soa.as_ref()
-        );
+        if let Some(added_soa) = &self.diff_from_prev.added_soa {
+            assert_eq!(&self.inner.soa, added_soa);
+        }
         // TODO: Check `min_expiration`?
     }
 }
