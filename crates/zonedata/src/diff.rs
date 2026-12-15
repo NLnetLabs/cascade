@@ -6,11 +6,12 @@
 //! be quite small, there is relatively little need to optimize them. Their
 //! primary purpose is for responding to IXFRs.
 
-use std::iter::FusedIterator;
+use std::{fmt, iter::FusedIterator};
 
 use domain::new::base::{RType, name::RevName};
+use tracing::debug;
 
-use crate::{RegularRecord, SoaRecord, is_signing};
+use crate::{RegularRecord, SoaRecord, is_signing, merge};
 
 //----------- DiffData ---------------------------------------------------------
 
@@ -23,7 +24,7 @@ use crate::{RegularRecord, SoaRecord, is_signing};
 /// [`DiffData`] can be used to store the data for an old zone (where it is the
 /// base, and the next newer zone is the target). This is perfect for serving
 /// IXFR requests.
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct DiffData {
     /// The SOA record to remove.
     ///
@@ -130,6 +131,82 @@ impl DiffData {
         assert!(self.added_records.is_sorted());
 
         // TODO: Check that the zone apex name is consistent.
+    }
+}
+
+impl Default for DiffData {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl DiffData {
+    /// Merge two diffs together.
+    pub fn merge(prev: Self, next: Self) -> Result<Self, DiffMergeError> {
+        // Ensure the SOA removals and additions are consistent.
+        if prev.added_soa.is_some()
+            && next.removed_soa.is_some()
+            && prev.added_soa != prev.removed_soa
+        {
+            debug!(?prev.added_soa, ?next.removed_soa, "A different SOA was removed than added");
+            return Err(DiffMergeError::Inconsistency);
+        } else if prev.removed_soa.is_some() && next.removed_soa.is_some() {
+            debug!(?prev.removed_soa, ?next.removed_soa, "Two SOAs were removed in sucession");
+            return Err(DiffMergeError::Inconsistency);
+        } else if prev.added_soa.is_some() && next.added_soa.is_some() {
+            debug!(?prev.added_soa, ?next.added_soa, "Two SOAs were added in sucession");
+            return Err(DiffMergeError::Inconsistency);
+        }
+        let removed_soa = prev.removed_soa.or(next.removed_soa);
+        let added_soa = next.added_soa.or(prev.added_soa);
+
+        // Accumulate the remaining changes.
+        let mut removed_records = Vec::new();
+        let mut added_records = Vec::new();
+        for [ir, ia, ar, aa] in merge([
+            next.removed_records,
+            next.added_records,
+            prev.removed_records,
+            prev.added_records,
+        ]) {
+            match [ir, ia, ar, aa] {
+                [None, None, None, None] => unreachable!(),
+
+                // A single diff cannot remove and add the same record.
+                [Some(r), Some(_), _, _] | [_, _, Some(r), Some(_)] => {
+                    debug!(?r, "Same record removed then added");
+                    return Err(DiffMergeError::Inconsistency);
+                }
+
+                // Carry forward unchanged diffs.
+                [None, Some(r), None, None] | [None, None, None, Some(r)] => {
+                    added_records.push(r);
+                }
+                [Some(r), None, None, None] | [None, None, Some(r), None] => {
+                    removed_records.push(r);
+                }
+
+                // The same record cannot be added or removed twice.
+                [None, Some(r), None, Some(_)] => {
+                    debug!(?r, "Same record added twice");
+                    return Err(DiffMergeError::Inconsistency);
+                }
+                [Some(r), None, Some(_), None] => {
+                    debug!(?r, "Same record removed twice");
+                    return Err(DiffMergeError::Inconsistency);
+                }
+
+                // The two diffs' changes cancel out.
+                [Some(_), None, None, Some(_)] | [None, Some(_), Some(_), None] => {}
+            }
+        }
+
+        Ok(Self {
+            removed_soa,
+            added_soa,
+            removed_records,
+            added_records,
+        })
     }
 }
 
@@ -251,3 +328,22 @@ impl DoubleEndedIterator for UnsignedRecordsIter<'_> {
 }
 
 impl FusedIterator for UnsignedRecordsIter<'_> {}
+
+//----------- DiffMergeError ---------------------------------------------------
+
+/// An error in [`DiffData::merge()`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DiffMergeError {
+    /// An inconsistency was detected.
+    Inconsistency,
+}
+
+impl std::error::Error for DiffMergeError {}
+
+impl fmt::Display for DiffMergeError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Inconsistency => f.write_str("the diffs are not consistent with each other"),
+        }
+    }
+}
