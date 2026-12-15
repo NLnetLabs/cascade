@@ -3,13 +3,13 @@
 
 # You can set these variables from the command line.
 SPHINXOPTS    =
-SPHINXBUILD   = poetry run sphinx-build
+SPHINXBUILD   = LANG= poetry run sphinx-build
 SPHINXPROJ    = CascadeUserManual
 SOURCEDIR     = source
 BUILDDIR      = build
 BUILD_DATE    = "Jan 01, 2026"
 
-SPHINXAUTOBUILD     = poetry run sphinx-autobuild
+SPHINXAUTOBUILD     = LANG= poetry run sphinx-autobuild
 SPHINXAUTOBUILDOPTS =
 AUTOBUILDDIR        = build/live
 
@@ -17,7 +17,14 @@ AUTOBUILDDIR        = build/live
 help:
 	@$(SPHINXBUILD) -M help "$(SOURCEDIR)" "$(BUILDDIR)" $(SPHINXOPTS) $(O)
 
-.PHONY: help deps update-deps live Makefile
+.PHONY: help buildenv deps update-deps live Makefile
+
+buildenv:
+	python --version
+	pip --version
+	poetry --version
+	env
+	LANG= locale
 
 deps:
 	poetry sync --with livehtml --no-root
