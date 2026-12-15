@@ -115,6 +115,11 @@ impl DiffData {
 
     /// Check invariants.
     pub fn check_invariants(&self) {
+        if let Some(removed) = &self.removed_soa
+            && let Some(added) = &self.added_soa
+        {
+            assert_ne!(removed, added);
+        }
         if let Some(soa) = &self.removed_soa {
             assert!(self.removed_records.contains(&soa.clone().into()));
         }

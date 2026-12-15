@@ -440,6 +440,9 @@ fn restore_diff(path: &Path, buf: &mut Vec<u8>) -> io::Result<Box<DiffData>> {
             .extend(diff.added_soa.clone().map(Into::into));
         diff.removed_records.sort_unstable();
         diff.added_records.sort_unstable();
+    } else {
+        diff.removed_soa = None;
+        diff.added_soa = None;
     }
 
     Ok(diff)
