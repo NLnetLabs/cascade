@@ -3,8 +3,16 @@ name: check man pages
 on:
   pull_request:
     paths:
-      - 'doc/manual/source/man/**'
-      - 'doc/manual/Makefile'
+      - 'doc/manual/**'
+      - '.github/workflows/check-man-pages.yml'
+
+  push:
+    branches:
+      - 'main'
+      - 'releases/**'
+    paths:
+      - 'doc/manual/**'
+      - '.github/workflows/check-man-pages.yml'
 
 jobs:
   check-man-pages:
@@ -18,13 +26,16 @@ jobs:
         run: pip install poetry
 
       - name: Build man pages
-        working-directory: doc/manual/
-        run: make man
+        run: make -C doc/manual man
 
       - name: Fail if build output differs
         run: |
           if ! git diff --quiet -- doc/manual/build/man; then
             echo "::error::doc/manual/build/man is not up-to-date! Run 'make man' and commit the changed man pages."
-            git diff -- doc/manual/build/man
+            git diff --color=always -- doc/manual/build/man
             exit 1
           fi
+
+      - name: Show build environment
+        if: failure()
+        run: make -C doc/manual buildenv

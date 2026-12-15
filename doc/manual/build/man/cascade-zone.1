@@ -33,33 +33,33 @@ level margin: \\n[rst2man-indent\\n[rst2man-indent-level]]
 cascade-zone \- Manage zones
 .SH SYNOPSIS
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \%<#\:term-Zone> \fB<COMMAND>\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \fB<COMMAND>\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \fBadd\fP \fB[OPTIONS]\fP \fB\-\-source <SOURCE>\fP \fB\-\-policy <POLICY>\fP \fB<NAME>\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBzone add\fP \fB[OPTIONS]\fP \fB\-\-source <SOURCE>\fP \fB\-\-policy <POLICY>\fP \fB<NAME>\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \fBedit\fP \fB[OPTIONS]\fP \fB<NAME>\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBzone edit\fP \fB[OPTIONS]\fP \fB<NAME>\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \fBremove\fP \fB<NAME>\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBzone remove\fP \fB<NAME>\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \fBlist\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBzone list\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \fBreload\fP \fB<NAME>\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBzone reload\fP \fB<NAME>\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \fBapprove\fP \fB<\-\-unsigned|\-\-signed>\fP  \fB<NAME>\fP \fB<SERIAL>\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBzone approve\fP \fB<\-\-unsigned|\-\-signed>\fP  \fB<NAME>\fP \fB<SERIAL>\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \fBreject\fP \fB<\-\-unsigned|\-\-signed>\fP  \fB<NAME>\fP \fB<SERIAL>\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBzone reject\fP \fB<\-\-unsigned|\-\-signed>\fP  \fB<NAME>\fP \fB<SERIAL>\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \fBoverride\fP \fB<\-\-unsigned|\-\-signed>\fP \fB<NAME>\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBzone override\fP \fB<\-\-unsigned|\-\-signed>\fP \fB<NAME>\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \fBstatus\fP \fB[\-\-detailed]\fP \fB<NAME>\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBzone status\fP \fB[\-\-detailed]\fP \fB<NAME>\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \fBreset\fP \fB<NAME>\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBzone reset\fP \fB<NAME>\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \fBhistory\fP \fB<NAME>\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBzone history\fP \fB<NAME>\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \fBmaintenance\fP \fB<enable|disable>\fP \fB<NAME>\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBzone maintenance\fP \fB<enable|disable>\fP \fB<NAME>\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \fBset\-last\-signed\-serial\fP \fB<NAME>\fP \fB<SERIAL>\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBzone set\-last\-signed\-serial\fP \fB<NAME>\fP \fB<SERIAL>\fP
 .SH DESCRIPTION
 .sp
 Manage Cascade\(aqs zones.
@@ -70,17 +70,17 @@ command.
 .SH COMMANDS
 .INDENT 0.0
 .TP
-.B add
+.B zone add
 Add a new zone.
 .UNINDENT
 .INDENT 0.0
 .TP
-.B edit
+.B zone edit
 Change settings for an existing zone.
 .UNINDENT
 .INDENT 0.0
 .TP
-.B remove
+.B zone remove
 Remove a zone.
 .sp
 Maintenance mode must be enabled (see \fBzone maintenance\fP). In
@@ -101,32 +101,32 @@ the zone!
 .UNINDENT
 .INDENT 0.0
 .TP
-.B list
+.B zone list
 List registered zones.
 .UNINDENT
 .INDENT 0.0
 .TP
-.B reload
+.B zone reload
 Reload a zone.
 .UNINDENT
 .INDENT 0.0
 .TP
-.B approve
+.B zone approve
 Approve a zone being reviewed.
 .UNINDENT
 .INDENT 0.0
 .TP
-.B reject
+.B zone reject
 Reject a zone being reviewed.
 .UNINDENT
 .INDENT 0.0
 .TP
-.B override
+.B zone override
 Override a previous rejection of a zone review.
 .UNINDENT
 .INDENT 0.0
 .TP
-.B status
+.B zone status
 Get the status of a single zone.
 .sp
 Also reports any issues that occured with recent operations on the zone
@@ -134,17 +134,17 @@ and whether the zone is being restored from disk.
 .UNINDENT
 .INDENT 0.0
 .TP
-.B reset
+.B zone reset
 Reset the pipeline for a zone to get it out of a halted state.
 .UNINDENT
 .INDENT 0.0
 .TP
-.B history
+.B zone history
 Get the history of a single zone.
 .UNINDENT
 .INDENT 0.0
 .TP
-.B maintenance
+.B zone maintenance
 Enable or disable maintenance mode for the zone.
 .sp
 In maintenance mode, Cascade will not act on the zone autonomously (e.g. to
@@ -163,9 +163,9 @@ the operation completes.
 .UNINDENT
 .INDENT 0.0
 .TP
-.B set\-last\-signed\-serial
-Set the zone state variable that keeps track of the last serial number \%<#\:term-Serial-number> used
-for the signed zone \%<#\:term-Signed-zone>\&.
+.B zone set\-last\-signed\-serial
+Set the zone state variable that keeps track of the last serial number used
+for the signed zone.
 .sp
 In case of counter policy,
 this causes the serial number of the next signed zone to be
@@ -176,29 +176,30 @@ the next signed zone will be one higher.
 It also affects whether the next serial is considered larger than
 the previous serial. This can make a difference when switching
 serial policies or (in the case of the keep policy) when the
-serial number of the unsigned zone \%<#\:term-Unsigned-zone> went backwards.
+serial number of the unsigned zone went backwards.
 .UNINDENT
 .SH OPTIONS FOR ZONE ADD
 .INDENT 0.0
 .TP
 .B \-\-source <IP>[:<PORT>][^<TSIG_KEY_NAME>]|<ZONEFILE_PATH>
 The zone source can be the IP address of an upstream nameserver (with
-or without port, defaults to port 53) or the path to a zone file \%<#\:term-Zone-file> locally
+or without port, defaults to port 53) or the path to a zone file locally
 available to the \fBcascaded\fP daemon.
 .sp
 When specifying an upstream nameserver you may also optionally specify
-the name of an \fBRFC 8945\fP \%<https://\:datatracker\:.ietf\:.org/\:doc/\:html/\:rfc8945\:.html> TSIG \%<#\:term-TSIG> key that should be used to authenticate
+the name of an \fBRFC 8945\fP \%<https://\:datatracker\:.ietf\:.org/\:doc/\:html/\:rfc8945\:.html> TSIG key that should be used to authenticate
 communication with the upstream.
 .sp
 Zones sourced from an upstream nameserver will be automatically updated
-if a new version is detected via a SOA \%<#\:term-SOA> query, either based on the zone\(aqs
-SOA record timers, or in response to an \fBRFC 1996\fP \%<https://\:datatracker\:.ietf\:.org/\:doc/\:html/\:rfc1996\:.html> NOTIFY \%<#\:term-NOTIFY> message from
+if a new version is detected via a SOA query, either based on the zone\(aqs
+SOA record timers, or in response to an \fBRFC 1996\fP \%<https://\:datatracker\:.ietf\:.org/\:doc/\:html/\:rfc1996\:.html> NOTIFY message from
 the upstream.
 .sp
-Zones can also be manualy updated via \fBcascade\fP \fBreload\fP\&.
+Zones can also be manualy updated via \fBcascade\fP
+\fBzone reload\fP\&.
 .sp
-For zones that have already been retrieved at least once via AXFR \%<#\:term-AXFR>, subsequent
-refreshes will attempt to use IXFR \%<#\:term-IXFR> and fallback to AXFR if IXFR is not
+For zones that have already been retrieved at least once via AXFR, subsequent
+refreshes will attempt to use IXFR and fallback to AXFR if IXFR is not
 available.
 .sp
 \fBNote:\fP
@@ -215,7 +216,7 @@ reachable by the Cascade daemon.
 .INDENT 7.0
 .INDENT 3.5
 If using a TSIG key the key must first be added to Cascade via
-\fBcascade\fP \fBtsig add\fP\&.
+\fBcascade\fP \fBtsig add\fP \%<#\:subcmd-tsig-add>\&.
 .UNINDENT
 .UNINDENT
 .UNINDENT
@@ -224,21 +225,21 @@ If using a TSIG key the key must first be added to Cascade via
 .B \-\-policy <POLICY>
 Policy to use for this zone.
 .sp
-Note: At present to use a HSM \%<#\:term-Hardware-security-module-HSM> with a zone
-the HSM must exist and be configured in the policy used by the zone when the zone is
-added. It is not possible to change it later in this alpha version of Cascade.
+Note: At present to use a HSM with a zone the HSM must exist and be
+configured in the policy used by the zone when the zone is added. It is
+not possible to change it later in this alpha version of Cascade.
 .UNINDENT
 .INDENT 0.0
 .TP
 .B \-\-import\-public\-key <IMPORT_PUBLIC_KEY>
-Import a public key to be included in the DNSKEY \%<#\:term-DNSKEY> RRset \%<#\:term-Resource-Record-Set-RRset>\&.
+Import a public key to be included in the DNSKEY RRset.
 .sp
 This needs to be a file path accessible by the Cascade daemon.
 .UNINDENT
 .INDENT 0.0
 .TP
 .B \-\-import\-ksk\-file <IMPORT_KSK_FILE>
-Import a key pair as a KSK \%<#\:term-Key-signing-key-KSK>\&.
+Import a key pair as a KSK.
 .sp
 The file path needs to either be a public key file of the KSK with
 extension .key, or a private key file of the KSK with extension .private.
@@ -249,7 +250,7 @@ specified paths and must remain accessible to the server.
 .INDENT 0.0
 .TP
 .B \-\-import\-zsk\-file <IMPORT_ZSK_FILE>
-Import a key pair as a ZSK \%<#\:term-Zone-signing-key-ZSK>\&.
+Import a key pair as a ZSK.
 .sp
 The file path needs to either be a public key file of the ZSK with
 extension .key, or a private key file of the ZSK with extension .private.
@@ -260,7 +261,7 @@ specified paths and must remain accessible to the server.
 .INDENT 0.0
 .TP
 .B \-\-import\-csk\-file <IMPORT_CSK_FILE>
-Import a key pair as a CSK \%<#\:term-Combined-signing-key-CSK>\&.
+Import a key pair as a CSK.
 .sp
 The file path needs to either be a public key file of the CSK with
 extension .key, or a private key file of the CSK with extension .private.
@@ -379,7 +380,7 @@ The name of the zone to override.
 .TP
 .B \-\-detailed
 Print detailed information about the zone, including a zone\(aqs DNSSEC key identifiers
-in use, as well as the new DNSKEY records during key rolls \%<#\:term-Key-rollover>\&.
+in use, as well as the new DNSKEY records during key rolls.
 .UNINDENT
 .INDENT 0.0
 .TP
