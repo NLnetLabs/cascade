@@ -6,11 +6,11 @@ Synopsis
 
 :program:`cascade` ``[GLOBAL OPTIONS]`` hsm ``<COMMAND>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` hsm :subcmd:`add` ``<SERVER_ID>`` ``<IP_HOST_OR_FQDN>``
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`hsm add` ``<SERVER_ID>`` ``<IP_HOST_OR_FQDN>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` hsm :subcmd:`show` ``<SERVER_ID>``
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`hsm show` ``<SERVER_ID>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` hsm :subcmd:`list`
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`hsm list`
 
 Description
 -----------
@@ -26,17 +26,17 @@ command.
 Commands
 --------
 
-.. subcmd:: add
+.. subcmd:: hsm add
 
    Add a KMIP server to use for key generation & signing.
 
    Note: There are no commands to remove or modify KMIP servers yet.
 
-.. subcmd:: show
+.. subcmd:: hsm show
 
    Get the details of an existing KMIP server.
 
-.. subcmd:: list
+.. subcmd:: hsm list
 
    List all configured KMIP servers.
 

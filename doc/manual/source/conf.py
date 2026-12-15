@@ -318,7 +318,7 @@ def parse_cmd_args_node(env, sig, signode):
     if args:
         args = ' ' + args
         signode += addnodes.desc_addname(args, args)
-    return cmd
+    return sig.strip()
 # define new directive/role that can be used as .. subcmd::/:subcmd:
 def setup(app):
     app.add_object_type('subcmd', 'subcmd',

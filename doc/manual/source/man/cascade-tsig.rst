@@ -8,11 +8,11 @@ Synopsis
 
 :program:`cascade` ``[GLOBAL OPTIONS]`` tsig ``<COMMAND>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` tsig :subcmd:`add` ``<PATH>``
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`tsig add` ``<PATH>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` tsig :subcmd:`list`
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`tsig list`
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` tsig :subcmd:`remove` ``<TSIG_KEY_NAME>``
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`tsig remove` ``<TSIG_KEY_NAME>``
 
 Description
 -----------
@@ -34,18 +34,18 @@ command.
 Commands
 --------
 
-.. subcmd:: add
+.. subcmd:: tsig add
 
    Add a new TSIG key.
 
    Incoming DNS messages that are TSIG signed will be rejected if the key used
    to sign the message is not registered with Cascade.
 
-.. subcmd:: list
+.. subcmd:: tsig list
 
    List registered TSIG keys.
 
-.. subcmd:: remove
+.. subcmd:: tsig remove
 
    Remove a TSIG key.
 

@@ -6,31 +6,31 @@ Synopsis
 
 :program:`cascade` ``[GLOBAL OPTIONS]`` zone ``<COMMAND>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` zone :subcmd:`add` ``[OPTIONS]`` ``--source <SOURCE>`` ``--policy <POLICY>`` ``<NAME>``
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`zone add` ``[OPTIONS]`` ``--source <SOURCE>`` ``--policy <POLICY>`` ``<NAME>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` zone :subcmd:`edit` ``[OPTIONS]`` ``<NAME>``
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`zone edit` ``[OPTIONS]`` ``<NAME>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` zone :subcmd:`remove` ``<NAME>``
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`zone remove` ``<NAME>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` zone :subcmd:`list`
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`zone list`
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` zone :subcmd:`reload` ``<NAME>``
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`zone reload` ``<NAME>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` zone :subcmd:`approve` ``<--unsigned|--signed>``  ``<NAME>`` ``<SERIAL>``
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`zone approve` ``<--unsigned|--signed>``  ``<NAME>`` ``<SERIAL>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` zone :subcmd:`reject` ``<--unsigned|--signed>``  ``<NAME>`` ``<SERIAL>``
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`zone reject` ``<--unsigned|--signed>``  ``<NAME>`` ``<SERIAL>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` zone :subcmd:`override` ``<--unsigned|--signed>`` ``<NAME>``
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`zone override` ``<--unsigned|--signed>`` ``<NAME>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` zone :subcmd:`status` ``[--detailed]`` ``<NAME>``
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`zone status` ``[--detailed]`` ``<NAME>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` zone :subcmd:`reset` ``<NAME>``
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`zone reset` ``<NAME>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` zone :subcmd:`history` ``<NAME>``
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`zone history` ``<NAME>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` zone :subcmd:`maintenance` ``<enable|disable>`` ``<NAME>``
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`zone maintenance` ``<enable|disable>`` ``<NAME>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` zone :subcmd:`set-last-signed-serial` ``<NAME>`` ``<SERIAL>``
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`zone set-last-signed-serial` ``<NAME>`` ``<SERIAL>``
 
 Description
 -----------
@@ -46,15 +46,15 @@ command.
 Commands
 --------
 
-.. subcmd:: add
+.. subcmd:: zone add
 
    Add a new zone.
 
-.. subcmd:: edit
+.. subcmd:: zone edit
 
    Change settings for an existing zone.
 
-.. subcmd:: remove
+.. subcmd:: zone remove
 
    Remove a zone.
 
@@ -69,42 +69,42 @@ Commands
    .. note:: Once removed, downstream servers will no longer be able to fetch
              the zone!
 
-.. subcmd:: list
+.. subcmd:: zone list
 
    List registered zones.
 
-.. subcmd:: reload
+.. subcmd:: zone reload
 
    Reload a zone.
 
-.. subcmd:: approve
+.. subcmd:: zone approve
 
    Approve a zone being reviewed.
 
-.. subcmd:: reject
+.. subcmd:: zone reject
 
    Reject a zone being reviewed.
 
-.. subcmd:: override
+.. subcmd:: zone override
 
    Override a previous rejection of a zone review.
 
-.. subcmd:: status
+.. subcmd:: zone status
 
    Get the status of a single zone.
 
    Also reports any issues that occured with recent operations on the zone
    and whether the zone is being restored from disk.
 
-.. subcmd:: reset
+.. subcmd:: zone reset
 
    Reset the pipeline for a zone to get it out of a halted state.
 
-.. subcmd:: history
+.. subcmd:: zone history
 
    Get the history of a single zone.
 
-.. subcmd:: maintenance
+.. subcmd:: zone maintenance
 
    Enable or disable maintenance mode for the zone.
 
@@ -117,7 +117,7 @@ Commands
              it will not be canceled; maintenance mode will go into effect once
              the operation completes.
 
-.. subcmd:: set-last-signed-serial
+.. subcmd:: zone set-last-signed-serial
 
    Set the zone state variable that keeps track of the last serial number used
    for the signed zone.
