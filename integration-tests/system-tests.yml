@@ -431,3 +431,19 @@ jobs:
       - uses: ./tests/set-last-serial
         with:
           log-level: ${{ inputs.log-level }}
+
+  unchanged-input:
+    name: Test workflows for unchanging input zones
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest]
+        rust: [stable]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/set-build-profile
+        with:
+          build-profile: ${{ inputs.build-profile }}
+      - uses: ./tests/unchanged-input
+        with:
+          log-level: ${{ inputs.log-level }}
