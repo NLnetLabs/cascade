@@ -151,7 +151,8 @@ Options for :subcmd:`zone add`
    SOA record timers, or in response to an :RFC:`1996` NOTIFY message from
    the upstream.
 
-   Zones can also be manualy updated via :program:`cascade` :subcmd:`reload`.
+   Zones can also be manualy updated via :program:`cascade`
+   :subcmd:`zone reload`.
 
    For zones that have already been retrieved at least once via AXFR, subsequent
    refreshes will attempt to use IXFR and fallback to AXFR if IXFR is not
