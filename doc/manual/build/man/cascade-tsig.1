@@ -38,11 +38,11 @@ Added in version 0.1.0\-beta1.
 .sp
 \fBcascade\fP \fB[GLOBAL OPTIONS]\fP tsig \fB<COMMAND>\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP tsig \fBadd\fP \%<#\:subcmd-add> \fB<PATH>\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBtsig add\fP \fB<PATH>\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP tsig \fBlist\fP \%<#\:subcmd-list>
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBtsig list\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP tsig \fBremove\fP \%<#\:subcmd-remove> \fB<TSIG_KEY_NAME>\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBtsig remove\fP \fB<TSIG_KEY_NAME>\fP
 .SH DESCRIPTION
 .sp
 \fBRFC 8945\fP \%<https://\:datatracker\:.ietf\:.org/\:doc/\:html/\:rfc8945\:.html> (TSIG) keys for authenticating zone transfer (AXFR, IXFR) and
@@ -62,7 +62,7 @@ command.
 .SH COMMANDS
 .INDENT 0.0
 .TP
-.B add
+.B tsig add
 Add a new TSIG key.
 .sp
 Incoming DNS messages that are TSIG signed will be rejected if the key used
@@ -70,12 +70,12 @@ to sign the message is not registered with Cascade.
 .UNINDENT
 .INDENT 0.0
 .TP
-.B list
+.B tsig list
 List registered TSIG keys.
 .UNINDENT
 .INDENT 0.0
 .TP
-.B remove
+.B tsig remove
 Remove a TSIG key.
 .sp
 \fBNote:\fP

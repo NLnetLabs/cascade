@@ -35,31 +35,31 @@ cascade-zone \- Manage zones
 .sp
 \fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \fB<COMMAND>\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \fBadd\fP \fB[OPTIONS]\fP \fB\-\-source <SOURCE>\fP \fB\-\-policy <POLICY>\fP \fB<NAME>\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBzone add\fP \fB[OPTIONS]\fP \fB\-\-source <SOURCE>\fP \fB\-\-policy <POLICY>\fP \fB<NAME>\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \fBedit\fP \fB[OPTIONS]\fP \fB<NAME>\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBzone edit\fP \fB[OPTIONS]\fP \fB<NAME>\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \fBremove\fP \fB<NAME>\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBzone remove\fP \fB<NAME>\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \fBlist\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBzone list\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \fBreload\fP \fB<NAME>\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBzone reload\fP \fB<NAME>\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \fBapprove\fP \fB<\-\-unsigned|\-\-signed>\fP  \fB<NAME>\fP \fB<SERIAL>\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBzone approve\fP \fB<\-\-unsigned|\-\-signed>\fP  \fB<NAME>\fP \fB<SERIAL>\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \fBreject\fP \fB<\-\-unsigned|\-\-signed>\fP  \fB<NAME>\fP \fB<SERIAL>\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBzone reject\fP \fB<\-\-unsigned|\-\-signed>\fP  \fB<NAME>\fP \fB<SERIAL>\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \fBoverride\fP \fB<\-\-unsigned|\-\-signed>\fP \fB<NAME>\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBzone override\fP \fB<\-\-unsigned|\-\-signed>\fP \fB<NAME>\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \fBstatus\fP \fB[\-\-detailed]\fP \fB<NAME>\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBzone status\fP \fB[\-\-detailed]\fP \fB<NAME>\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \fBreset\fP \fB<NAME>\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBzone reset\fP \fB<NAME>\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \fBhistory\fP \fB<NAME>\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBzone history\fP \fB<NAME>\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \fBmaintenance\fP \fB<enable|disable>\fP \fB<NAME>\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBzone maintenance\fP \fB<enable|disable>\fP \fB<NAME>\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP zone \fBset\-last\-signed\-serial\fP \fB<NAME>\fP \fB<SERIAL>\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBzone set\-last\-signed\-serial\fP \fB<NAME>\fP \fB<SERIAL>\fP
 .SH DESCRIPTION
 .sp
 Manage Cascade\(aqs zones.
@@ -70,17 +70,17 @@ command.
 .SH COMMANDS
 .INDENT 0.0
 .TP
-.B add
+.B zone add
 Add a new zone.
 .UNINDENT
 .INDENT 0.0
 .TP
-.B edit
+.B zone edit
 Change settings for an existing zone.
 .UNINDENT
 .INDENT 0.0
 .TP
-.B remove
+.B zone remove
 Remove a zone.
 .sp
 Maintenance mode must be enabled (see \fBzone maintenance\fP). In
@@ -101,32 +101,32 @@ the zone!
 .UNINDENT
 .INDENT 0.0
 .TP
-.B list
+.B zone list
 List registered zones.
 .UNINDENT
 .INDENT 0.0
 .TP
-.B reload
+.B zone reload
 Reload a zone.
 .UNINDENT
 .INDENT 0.0
 .TP
-.B approve
+.B zone approve
 Approve a zone being reviewed.
 .UNINDENT
 .INDENT 0.0
 .TP
-.B reject
+.B zone reject
 Reject a zone being reviewed.
 .UNINDENT
 .INDENT 0.0
 .TP
-.B override
+.B zone override
 Override a previous rejection of a zone review.
 .UNINDENT
 .INDENT 0.0
 .TP
-.B status
+.B zone status
 Get the status of a single zone.
 .sp
 Also reports any issues that occured with recent operations on the zone
@@ -134,17 +134,17 @@ and whether the zone is being restored from disk.
 .UNINDENT
 .INDENT 0.0
 .TP
-.B reset
+.B zone reset
 Reset the pipeline for a zone to get it out of a halted state.
 .UNINDENT
 .INDENT 0.0
 .TP
-.B history
+.B zone history
 Get the history of a single zone.
 .UNINDENT
 .INDENT 0.0
 .TP
-.B maintenance
+.B zone maintenance
 Enable or disable maintenance mode for the zone.
 .sp
 In maintenance mode, Cascade will not act on the zone autonomously (e.g. to
@@ -163,7 +163,7 @@ the operation completes.
 .UNINDENT
 .INDENT 0.0
 .TP
-.B set\-last\-signed\-serial
+.B zone set\-last\-signed\-serial
 Set the zone state variable that keeps track of the last serial number used
 for the signed zone.
 .sp
@@ -215,7 +215,7 @@ reachable by the Cascade daemon.
 .INDENT 7.0
 .INDENT 3.5
 If using a TSIG key the key must first be added to Cascade via
-\fBcascade\fP \fBtsig add\fP\&.
+\fBcascade\fP \fBtsig add\fP \%<#\:subcmd-tsig-add>\&.
 .UNINDENT
 .UNINDENT
 .UNINDENT
