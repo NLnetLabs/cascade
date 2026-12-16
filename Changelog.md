@@ -14,19 +14,86 @@ Released yyyy-mm-dd.
 ### Acknowledgements
 -->
 
-## Unreleased version
+## 0.1.0-beta9 'Rosa & Rita'
+
+Released 2026-12-11.
+
+### New
+
+- Re-parallelize full zone signing. ([#630] by @bal-e and @Phlip-NLnetLabs)
+
+  The previous implementation of parallelized full-zone signing was found to be
+  incorrect and was disabled in the beta1 release. It has now been restored with
+  corrected logic and thorough tests.
+
+- Verify the policy settings for DNSKEY/CDS/CDNSKEY signature lifetimes and
+  fail if they are invalid. ([#1053] by @Philip-NLnetLabs)
 
 ### Bug fixes
 
 - Support ECDSAP256SHA256 with real KMIP servers. ([#986] by @ximon18)
 
+- Identify zones for persistence by internal IDs instead of SOA serials, so that
+  loaded zones whose contents change without SOA serial changes can be persisted
+  and restored correctly. ([#1036] by @bal-e)
+
+- Allow KMIP keys to be imported when adding a zone even if the containing KMIP
+  server is not configured in the zone's policy. ([#1043] by @Philip-NLnetLabs)
+
 ### Other changes
 
 - Improved KMIP server compatibility. ([#1054] by @ximon18)
 
-[986]: https://github.com/NLnetLabs/cascade/pull/986
-[#1054]: https://github.com/NLnetLabs/cascade/pull/1054
+- Rework Cascade's persistence functionality. ([#1022], [#1023], [#1040],
+  [#1049], [#1047], [#1050], [#1036], [#1051] by @bal-e)
 
+- Add `ZoneHandle::set_policy()`. ([#1048] by @bal-e)
+
+- Track min-expiration time per zone instance. ([#1031] by @bal-e)
+
+- Speed up integration tests. ([#1021] by @bal-e)
+
+### Documentation improvements
+
+- Improve HSM documentation. ([#1029] by @AlexanderBand, [#1033] by @thgoebel,
+  [#1035] by @ximon18)
+
+- Define a threat model. ([#1055], [#1056] by @Phlip-NLnetLabs and @maertsen)
+
+- Rewrite the Architecture page. ([#1042] by @AlexanderBand)
+
+- Expand glossary page. ([#1039] by @AlexanderBand)
+
+### Acknowledgements
+
+Thanks to @bortzmeyer and @thgoebel for providing valuable feedback and
+contributing to Cascade!
+
+[#630]: https://github.com/NLnetLabs/cascade/pull/630
+[#986]: https://github.com/NLnetLabs/cascade/issues/986
+[#1021]: https://github.com/NLnetLabs/cascade/pull/1021
+[#1022]: https://github.com/NLnetLabs/cascade/pull/1022
+[#1023]: https://github.com/NLnetLabs/cascade/pull/1023
+[#1029]: https://github.com/NLnetLabs/cascade/pull/1029
+[#1031]: https://github.com/NLnetLabs/cascade/pull/1031
+[#1033]: https://github.com/NLnetLabs/cascade/pull/1033
+[#1035]: https://github.com/NLnetLabs/cascade/pull/1035
+[#1036]: https://github.com/NLnetLabs/cascade/pull/1036
+[#1036]: https://github.com/NLnetLabs/cascade/pull/1036
+[#1036]: https://github.com/NLnetLabs/cascade/pull/1036
+[#1039]: https://github.com/NLnetLabs/cascade/pull/1039
+[#1040]: https://github.com/NLnetLabs/cascade/pull/1040
+[#1042]: https://github.com/NLnetLabs/cascade/pull/1042
+[#1043]: https://github.com/NLnetLabs/cascade/pull/1043
+[#1047]: https://github.com/NLnetLabs/cascade/pull/1047
+[#1048]: https://github.com/NLnetLabs/cascade/pull/1048
+[#1049]: https://github.com/NLnetLabs/cascade/pull/1049
+[#1050]: https://github.com/NLnetLabs/cascade/pull/1050
+[#1051]: https://github.com/NLnetLabs/cascade/pull/1051
+[#1053]: https://github.com/NLnetLabs/cascade/pull/1053
+[#1054]: https://github.com/NLnetLabs/cascade/pull/1054
+[#1055]: https://github.com/NLnetLabs/cascade/pull/1055
+[#1056]: https://github.com/NLnetLabs/cascade/pull/1056
 
 ## 0.1.0-beta8 'We have stickers'
 
@@ -72,7 +139,10 @@ Released 2026-11-06.
 ### Documentation improvements
 
 - Cascade logo in the docs. ([#1008] by @AlexanderBand)
-- Apply the NLnet Labs documentation theme to Cascade. ([#1020] by @AlexanderBand)
+- Apply the NLnet Labs documentation theme to Cascade. ([#1020] by
+  @AlexanderBand)
+- Improve HSM documentation by adding instructions for pure KMIP and expanding
+  the instructions for generic PKCS#11 tokens. ([#1035] by @thgoebel)
 
 ### Acknowledgements
 
@@ -90,6 +160,7 @@ valuable feedback!
 [#1018]: https://github.com/NLnetLabs/cascade/pull/1018
 [#1019]: https://github.com/NLnetLabs/cascade/pull/1019
 [#1020]: https://github.com/NLnetLabs/cascade/pull/1020
+[#1035]: https://github.com/NLnetLabs/cascade/pull/1035
 
 ## 0.1.0-beta7 'Gezellig'
 

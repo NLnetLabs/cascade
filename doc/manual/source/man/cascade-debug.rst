@@ -8,7 +8,7 @@ Synopsis
 
 :program:`cascade` ``[GLOBAL OPTIONS]`` debug ``<COMMAND>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` debug :subcmd:`change-logging` ``[OPTIONS]``
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`debug change-logging` ``[OPTIONS]``
 
 Description
 -----------
@@ -26,7 +26,7 @@ command.
 Commands
 --------
 
-.. subcmd:: change-logging
+.. subcmd:: debug change-logging
 
    Change how Cascade logs information.
 

@@ -28,7 +28,7 @@ level margin: \\n[rst2man-indent\\n[rst2man-indent-level]]
 .\" new: \\n[rst2man-indent\\n[rst2man-indent-level]]
 .in \\n[rst2man-indent\\n[rst2man-indent-level]]u
 ..
-.TH "CASCADE-DEBUG" "1" "Jan 01, 2026" "0.1.0-beta9-dev" "Cascade"
+.TH "CASCADE-DEBUG" "1" "Jan 01, 2026" "0.1.0-beta10-dev" "Cascade"
 .SH NAME
 cascade-debug \- Debug / troubleshoot Cascade
 .sp
@@ -38,7 +38,7 @@ Added in version 0.1.0\-beta1.
 .sp
 \fBcascade\fP \fB[GLOBAL OPTIONS]\fP debug \fB<COMMAND>\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP debug \fBchange\-logging\fP \fB[OPTIONS]\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBdebug change\-logging\fP \fB[OPTIONS]\fP
 .SH DESCRIPTION
 .sp
 Debug / troubleshoot Cascade.  The sub\-commands here are tools for analyzing
@@ -51,7 +51,7 @@ command.
 .SH COMMANDS
 .INDENT 0.0
 .TP
-.B change\-logging
+.B debug change\-logging
 Change how Cascade logs information.
 .sp
 The location where logs are written to cannot be changed; but the information

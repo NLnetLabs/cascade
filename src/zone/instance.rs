@@ -29,6 +29,9 @@
 //! one loaded+signed pair of upcoming instances, and one loaded+signed pair
 //! of current instances. There may be any number of obsolete and abandoned
 //! instances.
+//!
+//! An instance is _built_ when it has been fully prepared (i.e. when a loaded
+//! instance finishes being loaded, or a signed instance finishes being signed).
 
 use std::{
     collections::VecDeque,
@@ -46,11 +49,11 @@ use domain::{
     new::base::{RType, SoaSerial, rdata::RecordData},
 };
 use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
-use tracing::debug;
+use tracing::{debug, trace, warn};
 
 use crate::{
     policy::PolicyVersion,
-    zone::{InMemoryDiffLimits, InMemoryDiffTrimmer},
+    zone::{InMemoryDiffLimits, InMemoryDiffTrimmer, PersistedDiffLimits, PersistedDiffTrimmer},
 };
 
 //----------- Instances --------------------------------------------------------
@@ -64,6 +67,9 @@ pub struct Instances {
     ///
     /// This is [`Some`] when a new instance is being built (a new instance of
     /// the zone is being loaded, or the zone is being re-signed).
+    ///
+    /// This is mutually exclusive with [`Self::persisted`]: both cannot be
+    /// [`Some`] simultaneously.
     pub upcoming: Option<UpcomingInstance>,
 
     /// The current/published instance.
@@ -82,6 +88,9 @@ pub struct Instances {
     /// This field stores the zone that _was_ the current/published instance;
     /// it will be moved to [`Self::current`] if/when restoration succeeds. If
     /// restoration fails, it is moved to [`Self::obsolete`].
+    ///
+    /// This is mutually exclusive with [`Self::upcoming`]: both cannot be
+    /// [`Some`] simultaneously.
     pub persisted: Option<PersistedInstance>,
 
     /// A lost instance that was being built by Cascade before a restart.
@@ -277,7 +286,13 @@ impl Instances {
     /// - There is no upcoming instance.
     /// - The upcoming instance is malformed.
     /// - A re-sign took place but there is no current loaded instance.
-    pub fn switch(&mut self, policy: &PolicyVersion) {
+    pub fn switch(
+        &mut self,
+        policy: &PolicyVersion,
+        snapshot_id: SignedInstanceId,
+        zone_name: &Name<Bytes>,
+        config: &crate::Config,
+    ) {
         let pub_time = SystemTime::now();
 
         let upcoming = self
@@ -373,7 +388,7 @@ impl Instances {
         }
 
         // New obsolete diffs were added; discard excess ones.
-        self.discard_excess_diffs(policy);
+        self.discard_excess_diffs(policy, snapshot_id, zone_name, config);
     }
 
     /// Abandon the upcoming instance entirely.
@@ -385,7 +400,8 @@ impl Instances {
         // TODO: Add the upcoming instance to a list of abandoned ones.
 
         let Some(upcoming) = self.upcoming.take() else {
-            panic!("Nothing to abandon")
+            warn!("Bug: nothing to abandon");
+            return;
         };
 
         let _ = upcoming.remove_persistence_files(zone_name, config);
@@ -448,8 +464,14 @@ impl Instances {
 }
 
 impl Instances {
-    /// Discard old in-memory diffs exceeding policy limits.
-    pub fn discard_excess_diffs(&mut self, policy: &PolicyVersion) {
+    /// Discard old in-memory and persisted diffs exceeding policy limits.
+    pub fn discard_excess_diffs(
+        &mut self,
+        policy: &PolicyVersion,
+        snapshot_id: SignedInstanceId,
+        zone_name: &Name<Bytes>,
+        config: &crate::Config,
+    ) {
         // Look up information about the current signed instance (or the
         // persisted one, if it has not been restored yet), as a basis for
         // policy limits.
@@ -462,18 +484,41 @@ impl Instances {
             return;
         };
 
-        let limits = InMemoryDiffLimits::compute(policy, latest);
-        self.obsolete.discard_excess_diffs(limits);
+        // NOTE: If the current instance has a persisted diff, it cannot also
+        // be the snapshotted instance, and thus the diff is necessary for
+        // restoring zone data on restart. Thus, there is never reason to trim
+        // that diff, we don't need to try processing it here.
+
+        let in_mem_limits = InMemoryDiffLimits::compute(policy, latest);
+        let persist_limits = PersistedDiffLimits::compute(policy);
+        self.obsolete.discard_excess_diffs(
+            in_mem_limits,
+            persist_limits,
+            snapshot_id,
+            zone_name,
+            config,
+        );
     }
 }
 
 impl Instances {
     /// React to a change in policy.
-    pub fn after_policy_change(&mut self, new: &PolicyVersion) {
+    pub fn after_policy_change(
+        &mut self,
+        new: &PolicyVersion,
+        snapshot_id: Option<SignedInstanceId>,
+        zone_name: &Name<Bytes>,
+        config: &crate::Config,
+    ) {
         // The policy for in-memory diffs might have changed.
         // NOTE: We could check whether the relevant bits of policy have
         // changed, but it's not that important.
-        self.discard_excess_diffs(new);
+        let Some(snapshot_id) = snapshot_id else {
+            // There is no snapshot, so there is no current instance of the
+            // zone, so there won't be any older instances to discard diffs for.
+            return;
+        };
+        self.discard_excess_diffs(new, snapshot_id, zone_name, config);
     }
 
     /// Check invariants.
@@ -539,6 +584,10 @@ impl Instances {
 ///   instance exists, but a current signed instance might not (e.g. if signing
 ///   was disabled and has now been enabled). An upcoming loaded instance will
 ///   not exist, but an upcoming signed instance will exist.
+///
+/// [`Self::loaded`] and [`Self::signed`] are only set after loading and signing
+/// (respectively) finish. When a new `UpcomingInstance` is created, both fields
+/// start out as [`None`].
 #[derive(Debug, Clone)]
 pub struct UpcomingInstance {
     /// The upcoming loaded instance, if any.
@@ -774,31 +823,68 @@ impl ObsoleteInstances {
             .or(self.per_load.back().map(|is| is.loaded.id))
     }
 
+    /// All signed instances.
+    pub fn signed(&self) -> impl DoubleEndedIterator<Item = &ObsoleteSignedInstance> {
+        self.per_load
+            .iter()
+            .flat_map(|is| &is.signed)
+            .chain(&self.latest_signed)
+    }
+
     /// Discard old in-memory diffs exceeding the specified limits.
-    pub fn discard_excess_diffs(&mut self, limits: InMemoryDiffLimits) {
+    pub fn discard_excess_diffs(
+        &mut self,
+        in_mem_limits: InMemoryDiffLimits,
+        persist_limits: PersistedDiffLimits,
+        snapshot_id: SignedInstanceId,
+        zone_name: &Name<Bytes>,
+        config: &crate::Config,
+    ) {
         // Iterate from the newest to the oldest instances. Iterate loaded
         // instances before the signed instances associated with them.
-        let mut trimmer = InMemoryDiffTrimmer::new(limits);
+        let mut in_mem_trimmer = InMemoryDiffTrimmer::new(in_mem_limits);
+        let mut persist_trimmer = PersistedDiffTrimmer::new(persist_limits);
         for i in self.latest_signed.iter_mut().rev() {
-            trimmer.account_signed(i);
-            if trimmer.exceeded() {
-                debug!(id = ?i.id, "Trimming diff for signed instance");
+            in_mem_trimmer.account_signed(i);
+            persist_trimmer.account_signed(i);
+            if in_mem_trimmer.exceeded() && i.diff_into_next.is_some() {
+                debug!(id = ?i.id, "Trimming in-memory diff for signed instance");
                 i.diff_into_next = None;
+            }
+            if persist_trimmer.exceeded() && i.id < snapshot_id {
+                // NOTE: We can't tell whether the persistence files exist, or
+                // have been removed already, so log at `trace` level.
+                trace!(id = ?i.id, "Removing persistence files for signed instance");
+                let _ = i.remove_persistence_files(zone_name, config);
             }
         }
         for is in self.per_load.iter_mut().rev() {
             let i = &mut is.loaded;
-            trimmer.account_loaded(i);
-            if trimmer.exceeded() {
-                debug!(id = ?i.id, "Trimming diff for loaded instance");
+            in_mem_trimmer.account_loaded(i);
+            persist_trimmer.account_loaded(i);
+            if in_mem_trimmer.exceeded() && i.diff_into_next.is_some() {
+                debug!(id = ?i.id, "Trimming in-memory diff for loaded instance");
                 i.diff_into_next = None;
+            }
+            if persist_trimmer.exceeded() && i.id < snapshot_id.0 {
+                // NOTE: We can't tell whether the persistence files exist, or
+                // have been removed already, so log at `trace` level.
+                trace!(id = ?i.id, "Trimming persistence files for loaded instance");
+                let _ = i.remove_persistence_files(zone_name, config);
             }
 
             for i in is.signed.iter_mut().rev() {
-                trimmer.account_signed(i);
-                if trimmer.exceeded() {
-                    debug!(id = ?i.id, "Trimming diff for signed instance");
+                in_mem_trimmer.account_signed(i);
+                persist_trimmer.account_signed(i);
+                if in_mem_trimmer.exceeded() && i.diff_into_next.is_some() {
+                    debug!(id = ?i.id, "Trimming in-memory diff for signed instance");
                     i.diff_into_next = None;
+                }
+                if persist_trimmer.exceeded() && i.id < snapshot_id {
+                    // NOTE: We can't tell whether the persistence files exist,
+                    // or have been removed already, so log at `trace` level.
+                    trace!(id = ?i.id, "Trimming persistence files for signed instance");
+                    let _ = i.remove_persistence_files(zone_name, config);
                 }
             }
         }

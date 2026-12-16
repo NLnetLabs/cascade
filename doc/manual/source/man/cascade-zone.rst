@@ -4,33 +4,33 @@ cascade zone
 Synopsis
 --------
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` :term:`zone` ``<COMMAND>``
+:program:`cascade` ``[GLOBAL OPTIONS]`` zone ``<COMMAND>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` zone :subcmd:`add` ``[OPTIONS]`` ``--source <SOURCE>`` ``--policy <POLICY>`` ``<NAME>``
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`zone add` ``[OPTIONS]`` ``--source <SOURCE>`` ``--policy <POLICY>`` ``<NAME>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` zone :subcmd:`edit` ``[OPTIONS]`` ``<NAME>``
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`zone edit` ``[OPTIONS]`` ``<NAME>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` zone :subcmd:`remove` ``<NAME>``
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`zone remove` ``<NAME>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` zone :subcmd:`list`
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`zone list`
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` zone :subcmd:`reload` ``<NAME>``
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`zone reload` ``<NAME>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` zone :subcmd:`approve` ``<--unsigned|--signed>``  ``<NAME>`` ``<SERIAL>``
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`zone approve` ``<--unsigned|--signed>``  ``<NAME>`` ``<SERIAL>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` zone :subcmd:`reject` ``<--unsigned|--signed>``  ``<NAME>`` ``<SERIAL>``
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`zone reject` ``<--unsigned|--signed>``  ``<NAME>`` ``<SERIAL>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` zone :subcmd:`override` ``<--unsigned|--signed>`` ``<NAME>``
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`zone override` ``<--unsigned|--signed>`` ``<NAME>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` zone :subcmd:`status` ``[--detailed]`` ``<NAME>``
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`zone status` ``[--detailed]`` ``<NAME>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` zone :subcmd:`reset` ``<NAME>``
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`zone reset` ``<NAME>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` zone :subcmd:`history` ``<NAME>``
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`zone history` ``<NAME>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` zone :subcmd:`maintenance` ``<enable|disable>`` ``<NAME>``
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`zone maintenance` ``<enable|disable>`` ``<NAME>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` zone :subcmd:`set-last-signed-serial` ``<NAME>`` ``<SERIAL>``
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`zone set-last-signed-serial` ``<NAME>`` ``<SERIAL>``
 
 Description
 -----------
@@ -46,11 +46,11 @@ command.
 Commands
 --------
 
-.. subcmd:: add
+.. subcmd:: zone add
 
    Add a new zone.
 
-.. subcmd:: edit
+.. subcmd:: zone edit
 
    Change settings for an existing zone.
 
@@ -58,7 +58,7 @@ Commands
    addition, the zone must be passive (with no ongoing operations) or in a
    hard-halt state.
 
-.. subcmd:: remove
+.. subcmd:: zone remove
 
    Remove a zone.
 
@@ -73,42 +73,42 @@ Commands
    .. note:: Once removed, downstream servers will no longer be able to fetch
              the zone!
 
-.. subcmd:: list
+.. subcmd:: zone list
 
    List registered zones.
 
-.. subcmd:: reload
+.. subcmd:: zone reload
 
    Reload a zone.
 
-.. subcmd:: approve
+.. subcmd:: zone approve
 
    Approve a zone being reviewed.
 
-.. subcmd:: reject
+.. subcmd:: zone reject
 
    Reject a zone being reviewed.
 
-.. subcmd:: override
+.. subcmd:: zone override
 
    Override a previous rejection of a zone review.
 
-.. subcmd:: status
+.. subcmd:: zone status
 
    Get the status of a single zone.
 
    Also reports any issues that occured with recent operations on the zone
    and whether the zone is being restored from disk.
 
-.. subcmd:: reset
+.. subcmd:: zone reset
 
    Reset the pipeline for a zone to get it out of a halted state.
 
-.. subcmd:: history
+.. subcmd:: zone history
 
    Get the history of a single zone.
 
-.. subcmd:: maintenance
+.. subcmd:: zone maintenance
 
    Enable or disable maintenance mode for the zone.
 
@@ -121,10 +121,10 @@ Commands
              it will not be canceled; maintenance mode will go into effect once
              the operation completes.
 
-.. subcmd:: set-last-signed-serial
+.. subcmd:: zone set-last-signed-serial
 
-   Set the zone state variable that keeps track of the last :term:`serial number` used
-   for the :term:`signed zone`.
+   Set the zone state variable that keeps track of the last serial number used
+   for the signed zone.
 
    In case of counter policy,
    this causes the serial number of the next signed zone to be
@@ -135,7 +135,7 @@ Commands
    It also affects whether the next serial is considered larger than
    the previous serial. This can make a difference when switching
    serial policies or (in the case of the keep policy) when the
-   serial number of the :term:`unsigned zone` went backwards.
+   serial number of the unsigned zone went backwards.
 
 Options for :subcmd:`zone add`
 ------------------------------
@@ -143,22 +143,23 @@ Options for :subcmd:`zone add`
 .. option:: --source <IP>[:<PORT>][^<TSIG_KEY_NAME>]|<ZONEFILE_PATH>
 
    The zone source can be the IP address of an upstream nameserver (with
-   or without port, defaults to port 53) or the path to a :term:`zone file` locally
+   or without port, defaults to port 53) or the path to a zone file locally
    available to the ``cascaded`` daemon.
 
    When specifying an upstream nameserver you may also optionally specify
-   the name of an :RFC:`8945` :term:`TSIG` key that should be used to authenticate
+   the name of an :RFC:`8945` TSIG key that should be used to authenticate
    communication with the upstream.
 
    Zones sourced from an upstream nameserver will be automatically updated
-   if a new version is detected via a :term:`SOA` query, either based on the zone's
-   SOA record timers, or in response to an :RFC:`1996` :term:`NOTIFY` message from
+   if a new version is detected via a SOA query, either based on the zone's
+   SOA record timers, or in response to an :RFC:`1996` NOTIFY message from
    the upstream.
 
-   Zones can also be manualy updated via :program:`cascade` :subcmd:`reload`.
+   Zones can also be manualy updated via :program:`cascade`
+   :subcmd:`zone reload`.
 
-   For zones that have already been retrieved at least once via :term:`AXFR`, subsequent
-   refreshes will attempt to use :term:`IXFR` and fallback to AXFR if IXFR is not
+   For zones that have already been retrieved at least once via AXFR, subsequent
+   refreshes will attempt to use IXFR and fallback to AXFR if IXFR is not
    available.
 
    .. note:: When running :program:`cascade` :subcmd:`zone add` from a
@@ -173,20 +174,19 @@ Options for :subcmd:`zone add`
 
    Policy to use for this zone.
 
-   Note: At present to use a :term:`HSM <Hardware security module (HSM)>` with a zone
-   the HSM must exist and be configured in the policy used by the zone when the zone is
-   added. It is not possible to change it later in this alpha version of Cascade.
+   Note: At present to use a HSM with a zone the HSM must exist and be
+   configured in the policy used by the zone when the zone is added. It is
+   not possible to change it later in this alpha version of Cascade.
 
 .. option:: --import-public-key <IMPORT_PUBLIC_KEY>
 
-   Import a public key to be included in the :term:`DNSKEY` :term:`RRset <Resource
-   Record Set (RRset)>`.
+   Import a public key to be included in the DNSKEY RRset.
 
    This needs to be a file path accessible by the Cascade daemon.
 
 .. option:: --import-ksk-file <IMPORT_KSK_FILE>
 
-   Import a key pair as a :term:`KSK <Key signing key (KSK)>`.
+   Import a key pair as a KSK.
 
    The file path needs to either be a public key file of the KSK with
    extension .key, or a private key file of the KSK with extension .private.
@@ -196,7 +196,7 @@ Options for :subcmd:`zone add`
 
 .. option:: --import-zsk-file <IMPORT_ZSK_FILE>
 
-   Import a key pair as a :term:`ZSK <Zone signing key (ZSK)>`.
+   Import a key pair as a ZSK.
 
    The file path needs to either be a public key file of the ZSK with
    extension .key, or a private key file of the ZSK with extension .private.
@@ -206,7 +206,7 @@ Options for :subcmd:`zone add`
 
 .. option:: --import-csk-file <IMPORT_CSK_FILE>
 
-   Import a key pair as a :term:`CSK <Combined signing key (CSK)>`.
+   Import a key pair as a CSK.
 
    The file path needs to either be a public key file of the CSK with
    extension .key, or a private key file of the CSK with extension .private.
@@ -319,7 +319,7 @@ Options for :subcmd:`zone status`
 .. option:: --detailed
 
    Print detailed information about the zone, including a zone's DNSSEC key identifiers
-   in use, as well as the new DNSKEY records during :term:`key rolls <Key rollover>`.
+   in use, as well as the new DNSKEY records during key rolls.
 
 .. option:: <NAME>
 
@@ -340,7 +340,7 @@ Options for :subcmd:`zone maintenance`
 .. option:: <enable|disable>
 
    Whether maintenance mode should be enabled or disabled.
- 
+
 .. option:: <NAME>
 
    The name of the zone to toggle maintenance mode of.

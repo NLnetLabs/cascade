@@ -20,11 +20,11 @@ command.
 Commands
 --------
 
-.. subcmd:: config
+.. subcmd:: template config
 
    Generate a config template.
 
-.. subcmd:: policy
+.. subcmd:: template policy
 
    Generate a policy template.
 

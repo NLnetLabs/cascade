@@ -28,7 +28,7 @@ level margin: \\n[rst2man-indent\\n[rst2man-indent-level]]
 .\" new: \\n[rst2man-indent\\n[rst2man-indent-level]]
 .in \\n[rst2man-indent\\n[rst2man-indent-level]]u
 ..
-.TH "CASCADE-HSM" "1" "Jan 01, 2026" "0.1.0-beta9-dev" "Cascade"
+.TH "CASCADE-HSM" "1" "Jan 01, 2026" "0.1.0-beta10-dev" "Cascade"
 .SH NAME
 cascade-hsm \- Manage HSMs
 .SH SYNOPSIS
@@ -36,11 +36,11 @@ cascade-hsm \- Manage HSMs
 \fBcascade\fP \fB[GLOBAL OPTIONS]\fP hsm \%<#\:term-Hardware-security-module-HSM>
 \fB<COMMAND>\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP hsm \fBadd\fP \%<#\:subcmd-add> \fB<SERVER_ID>\fP \fB<IP_HOST_OR_FQDN>\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBhsm add\fP \fB<SERVER_ID>\fP \fB<IP_HOST_OR_FQDN>\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP hsm \fBshow\fP \%<#\:subcmd-show> \fB<SERVER_ID>\fP
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBhsm show\fP \fB<SERVER_ID>\fP
 .sp
-\fBcascade\fP \fB[GLOBAL OPTIONS]\fP hsm \fBlist\fP \%<#\:subcmd-list>
+\fBcascade\fP \fB[GLOBAL OPTIONS]\fP \fBhsm list\fP
 .SH DESCRIPTION
 .sp
 Manage the configuration of Hardware Security Modules (HSMs) in Cascade
@@ -51,19 +51,19 @@ command.
 .SH COMMANDS
 .INDENT 0.0
 .TP
-.B add
+.B hsm add
 Add a KMIP server to use for key generation & signing.
 .sp
 Note: There are no commands to remove or modify KMIP servers yet.
 .UNINDENT
 .INDENT 0.0
 .TP
-.B show
+.B hsm show
 Get the details of an existing KMIP server.
 .UNINDENT
 .INDENT 0.0
 .TP
-.B list
+.B hsm list
 List all configured KMIP servers.
 .UNINDENT
 .SH ARGUMENTS FOR HSM SHOW

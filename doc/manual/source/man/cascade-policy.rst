@@ -6,11 +6,11 @@ Synopsis
 
 :program:`cascade` ``[GLOBAL OPTIONS]`` policy ``<COMMAND>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` policy :subcmd:`list`
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`policy list`
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` policy :subcmd:`show` ``<NAME>``
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`policy show` ``<NAME>``
 
-:program:`cascade` ``[GLOBAL OPTIONS]`` policy :subcmd:`reload`
+:program:`cascade` ``[GLOBAL OPTIONS]`` :subcmd:`policy reload`
 
 Description
 -----------
@@ -26,15 +26,15 @@ command.
 Commands
 --------
 
-.. subcmd:: list
+.. subcmd:: policy list
 
    List registered policies.
 
-.. subcmd:: show
+.. subcmd:: policy show
 
    Show the settings contained in a policy.
 
-.. subcmd:: reload
+.. subcmd:: policy reload
 
    Reload all the policies from the files.
 
