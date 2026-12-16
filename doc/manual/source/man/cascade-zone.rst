@@ -54,6 +54,10 @@ Commands
 
    Change settings for an existing zone.
 
+   Maintenance mode must be enabled (see :subcmd:`zone maintenance`). In
+   addition, the zone must be passive (with no ongoing operations) or in a
+   hard-halt state.
+
 .. subcmd:: zone remove
 
    Remove a zone.
