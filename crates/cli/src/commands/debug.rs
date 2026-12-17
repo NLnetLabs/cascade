@@ -1,5 +1,7 @@
 use std::fmt::{Display, Write};
 
+use cascade_api::{ReloadLogFile, ReloadLogFileResult};
+
 use crate::{
     api::{self, ChangeLogging, ChangeLoggingResult, TraceTarget},
     client::CascadeApiClient,
@@ -31,6 +33,12 @@ pub enum Command {
         #[arg(long = "trace-targets", value_delimiter = ',')]
         trace_targets: Option<Vec<String>>,
     },
+
+    /// Reload the log file.
+    ///
+    /// No-op if Cascade has not been configured to log to a file.$
+    #[command(name = "reload-log-file")]
+    ReloadLogFile,
 }
 
 impl Debug {
@@ -65,6 +73,13 @@ impl Debug {
                     .await?;
 
                 print!("{msg}");
+                Ok(())
+            }
+
+            Command::ReloadLogFile => {
+                let (): ReloadLogFileResult = client
+                    .post_json_with("debug/reload-log-file", &ReloadLogFile {})
+                    .await?;
                 Ok(())
             }
         }
