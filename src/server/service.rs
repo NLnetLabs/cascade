@@ -761,17 +761,33 @@ fn build_signed_diffs<'a>(
         // Get the base signed diff.
         let mut diff: DiffData = (**signed.take()?).clone();
 
-        let origin = &diff.added_soa.as_ref().unwrap().rname;
+        let origin = diff.added_soa.as_ref().unwrap().rname.clone();
 
         // Find succeeding loaded instances and merge them in.
         for kind in kind_diffs.by_ref() {
             match kind {
                 DiffKind::Loaded(loaded) => {
                     // Merge this diff in.
-                    diff.removed_records
-                        .extend(loaded.unsigned_removed_non_soa(origin).cloned());
-                    diff.added_records
-                        .extend(loaded.unsigned_added_non_soa(origin).cloned());
+                    let prev = DiffData {
+                        removed_soa: None,
+                        added_soa: None,
+                        removed_records: loaded
+                            .unsigned_removed_non_soa(&origin)
+                            .cloned()
+                            .collect(),
+                        added_records: loaded.unsigned_added_non_soa(&origin).cloned().collect(),
+                    };
+                    let next = std::mem::take(&mut diff);
+                    match DiffData::merge(prev, next) {
+                        Ok(merged) => diff = merged,
+                        Err(error) => {
+                            warn!(
+                                "Failed to collate IXFR data because adjacent diffs were inconsistent: {error}"
+                            );
+                            signed = None; // fuse the iterator
+                            return None;
+                        }
+                    }
                 }
 
                 DiffKind::Signed(next_signed) => {
