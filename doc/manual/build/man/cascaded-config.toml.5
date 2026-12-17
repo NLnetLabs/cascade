@@ -135,9 +135,6 @@ The file storing TSIG key secrets.
 This is an internal state file containing sensitive cryptographic material.
 It should not be modified manually, but it can be backed up and restored in
 the event of filesystem corruption.  Carefully consider its security.
-.sp
-Note: This setting is not used at present as the alpha version of Cascade
-does not yet support TSIG keys.
 .UNINDENT
 .INDENT 0.0
 .TP
@@ -166,7 +163,7 @@ Carefully consider its security.
 .INDENT 0.0
 .TP
 .B attic\-dir = \(dq/var/lib/cascade/attic\(dq
-The directory when the remains of removed zones are stored.
+The directory where the remains of removed zones are stored.
 .sp
 Currently, only the key manager state (the config and state files and any
 on\-disk key files) is moved to this directory. There is currently no

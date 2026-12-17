@@ -98,9 +98,6 @@ Global Options
    It should not be modified manually, but it can be backed up and restored in
    the event of filesystem corruption.  Carefully consider its security.
 
-   Note: This setting is not used at present as the alpha version of Cascade
-   does not yet support TSIG keys.
-
 .. option:: kmip-credentials-store-path = "/var/lib/cascade/kmip-credentials.db"
 
    The file storing KMIP credentials.
@@ -125,7 +122,7 @@ Global Options
 
 .. option:: attic-dir = "/var/lib/cascade/attic"
 
-   The directory when the remains of removed zones are stored.
+   The directory where the remains of removed zones are stored.
 
    Currently, only the key manager state (the config and state files and any
    on-disk key files) is moved to this directory. There is currently no
