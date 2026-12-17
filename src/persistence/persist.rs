@@ -35,11 +35,19 @@ pub fn persist_loaded(
 ) {
     debug!("Persisting the loaded instance");
 
-    if current.is_some() {
-        debug_assert!(upcoming.diff_from_prev.removed_soa.is_some());
+    if let Some(current) = current {
+        let mut diff;
+        let mut diff_ref = &*upcoming.diff_from_prev;
+        if diff_ref.removed_soa.is_none() {
+            // There is no change in the SOA serial. Synthensize one.
+            diff = (*diff_ref).clone();
+            diff.removed_soa = Some(current.soa.clone());
+            diff.added_soa = Some(current.soa.clone());
+            diff_ref = &diff;
+        }
         // Store a diff from the current to the upcoming instance.
         let path = upcoming.diff_from_prev_path(&zone.name, &center.config);
-        persist_to_file(path.as_std_path(), &upcoming.diff_from_prev);
+        persist_to_file(path.as_std_path(), diff_ref);
     } else {
         // There is no previous instance, so a diff would be unusable; store a
         // snapshot instead.

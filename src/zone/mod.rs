@@ -945,7 +945,9 @@ impl PersistedDiffTrimmer {
     /// `instance` (and the diffs in all older instances) should be trimmed.
     pub fn account_loaded(&mut self, instance: &ObsoleteLoadedInstance) {
         let _ = instance;
-        self.num_diffs += 1;
+        // NOTE: Every loaded diff has a signed part too, so ignore this to
+        // avoid double-counting a loaded-signed diff pair.
+        //self.num_diffs += 1;
     }
 
     /// Account for the given signed instance.
