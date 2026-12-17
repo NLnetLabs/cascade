@@ -8,6 +8,7 @@ use domain::new::base::{
     utils::dst::UnsizedCopy,
     wire::ParseBytes,
 };
+use tracing::warn;
 
 use crate::{
     zone::{Instances, Zone},
@@ -634,17 +635,19 @@ impl Viewer for LoadedZoneReviewer {
     fn diffs<'d>(&'d self, instances: &'d Instances) -> impl Iterator<Item = DiffData> + use<'d> {
         // TODO: Ensure that the new loaded diff is always correctly available.
 
-        std::iter::once(self.loaded_diff())
-            .chain(
-                instances
-                    .obsolete
-                    .per_load
-                    .iter()
-                    .rev()
-                    .map(|is| is.loaded.diff_into_next.as_ref()),
-            )
-            .take_while(|d| d.is_some())
-            .map(|d| (**d.unwrap()).clone())
+        merge_loaded_diffs(
+            std::iter::once(self.loaded_diff())
+                .chain(
+                    instances
+                        .obsolete
+                        .per_load
+                        .iter()
+                        .rev()
+                        .map(|is| is.loaded.diff_into_next.as_ref()),
+                )
+                .take_while(|d| d.is_some())
+                .map(|d| (**d.unwrap()).clone()),
+        )
     }
 }
 
@@ -741,6 +744,57 @@ impl Viewer for ZoneViewer {
 enum DiffKind<'a> {
     Loaded(&'a Arc<DiffData>),
     Signed(&'a Arc<DiffData>),
+}
+
+/// Combine loaded diffs with unchanged SOA serials.
+fn merge_loaded_diffs(mut diffs: impl Iterator<Item = DiffData>) -> impl Iterator<Item = DiffData> {
+    let mut current = None::<DiffData>;
+    std::iter::from_fn(move || {
+        loop {
+            let Some(prev) = diffs.next() else {
+                // Ran out of diffs.
+                return current.take().filter(|diff| {
+                    if diff.removed_soa.is_none() {
+                        // All diffs missing SOA changes are absorbed into the
+                        // closest succeeding (or, if none exist, preceding)
+                        // diff that does have a SOA change. To get here, there
+                        // must not have been any diffs with SOA changes.
+                        warn!("no diffs with SOA changes were present");
+                        return false;
+                    }
+                    true
+                });
+            };
+
+            let Some(next) = current.take() else {
+                current = Some(prev);
+                // Get another diff.
+                continue;
+            };
+
+            if prev.removed_soa.is_some() && next.removed_soa.is_some() {
+                // Both diffs have SOA changes; return them separately.
+                current = Some(prev);
+                return Some(next);
+            }
+
+            // Either or both diffs are missing a SOA change; merge them.
+            match DiffData::merge(prev, next) {
+                Ok(diff) => {
+                    current = Some(diff);
+                }
+
+                Err(error) => {
+                    warn!(
+                        "Failed to collate IXFR data because adjacent diffs were inconsistent: {error}"
+                    );
+                    // Consume all remaining diffs to fuse the iterator.
+                    diffs.by_ref().for_each(|_| {});
+                    return None;
+                }
+            }
+        }
+    })
 }
 
 /// Combine loaded and signed diffs to build a sequence of diffs for a signed
