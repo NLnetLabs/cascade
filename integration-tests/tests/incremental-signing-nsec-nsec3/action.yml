@@ -75,7 +75,7 @@ runs:
           EXPECTED="denial: NSEC"
         fi
 
-        cascade policy show test | grep "${EXPECTED}"
+        cascade policy show test | grep -q "${EXPECTED}"
 
     - name: Load the test zone
       env:
