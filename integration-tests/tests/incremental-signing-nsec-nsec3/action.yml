@@ -62,6 +62,21 @@ runs:
 
         echo "POLICY=$policy" >> "$GITHUB_OUTPUT"
 
+    - name: Check that NSEC3 opt-out is reported as enabled as expected
+      run: |
+        POLICY_DIR=$(scripts/get-default-path.sh policy-dir)
+        if grep -Eq '^type = "nsec3"' "${POLICY_DIR}/test.toml"; then
+          if grep -Eq '^opt-out = true' "${POLICY_DIR}/test/toml"; then
+            EXPECTED="denial: NSEC3 (opt-out: enabled)"
+          else
+            EXPECTED="denial: NSEC3 (opt-out: disabled)"
+          fi
+        else
+          EXPECTED="denial: NSEC"
+        fi
+
+        cascade policy show test | grep "${EXPECTED}"
+
     - name: Load the test zone
       env:
         TEST_IDX: "${{ inputs.test_idx }}"
