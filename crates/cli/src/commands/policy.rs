@@ -272,8 +272,8 @@ fn print_signer_policy(
     let denial = match &denial {
         SignerDenialPolicyInfo::NSec => "NSEC",
         SignerDenialPolicyInfo::NSec3 { opt_out } => match opt_out {
-            true => "NSEC3 (opt-out: disabled)",
-            false => "NSEC3 (opt-out: enabled)",
+            true => "NSEC3 (opt-out: enabled)",
+            false => "NSEC3 (opt-out: disabled)",
         },
     };
 
