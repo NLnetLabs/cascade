@@ -318,7 +318,7 @@ pub enum HsmCommand {
         /// Whether or not to accept the KMIP server TLS certificate without
         /// verifying it.
         ///
-        /// Set to false if using a self-signed TLS certificate, e.g. in a
+        /// Set to true if using a self-signed TLS certificate, e.g. in a
         /// test environment.
         #[arg(help_heading = "Server Certificate Verification", long = "insecure", default_value_t = false, action = clap::ArgAction::SetTrue)]
         insecure: bool,
